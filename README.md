@@ -2,13 +2,17 @@
 
 Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildiğini bildirir. Personal Agent, görev için uygun uzmanları bulur ve onlarla doğrudan konuşur.
 
+[Kurulum](docs/team/local-setup.md) · [Mimari ve demo](docs/development/demo-ui.md) · [Geliştirme sırası](docs/team/tasks/README.md)
+
+Node.js 24 ile proje kökünde `npm ci` çalıştır. Ardından aşağıdaki iki moddan birini seç.
+
 ## Yerel LLM demosu
 
 Ollama açıkken ilk kurulumda ve modelleri değiştirdiğinde `npm run benchmark:summary` çalıştır. Bu komut kurulu dört aday arasından kullanılabilenleri üç kısa Türkçe metinle ölçer ve sonuçları `.data/summary-models.json` içine kaydeder. Model indirmez.
 
 `npm run demo:llm` ile [arayüzü aç](http://127.0.0.1:4002). Uzmanlar otomatik kaydolur. Docker demosuyla aynı portları kullandığından ikisini ayrı çalıştır. Ctrl+C ile durdur.
 
-Summary Agent, özet talimatını 4300 portundaki Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Diğer üç uzman kural tabanlıdır.
+Summary Agent, özet talimatını 4300 portundaki Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Çeviri ve ikinci dil kontrolü de Gateway kullanır.
 
 Summary Agent için `services/summary/.env` dosyasında `SUMMARY_MODEL=llama3.2:3b` ayarlayıp demoyu yeniden başlatabilirsin. Bu tercih Gateway varsayılanından önce gelir. Ölçümde başarılı olmayan modeller reddedilir. Boş bırakırsan Gateway varsayılanı kullanılır. Özet sonucunda seçim gerekçesi, test karşılaştırması ve isteğin kuyruk ve işlem süreleri görünür.
 
@@ -18,11 +22,27 @@ Gateway otomatik seçimde önce teknik başarı oranı en yüksek modelleri alı
 - `MODEL_PRIORITY=quality npm run demo:llm` kelime kapsamasına öncelik verir.
 - `MODEL_NAME=qwen3-vl:4b-instruct npm run demo:llm` ölçümde başarılı olan bu modeli sabitler.
 
-## İlk çalıştırma
+### Ders — Çeviri ve makale analizi
+
+Yerel LLM demosunda **İngilizceden Türkçeye çeviri** seçeneği tek başına kullanılabilir. Normal modda seçilen her uzman kaynak metni alır. **Makale analizi** modunda kısa bir Türkçe veya İngilizce paragraf gir. Örneğin “Students built a robot. The robot measures water consumption.” Modelin 192 çıktı token sınırı yüzünden uzun çeviriler yarıda kesilip başarısız olabilir.
+
+1. [Çeviri agent’ı](services/translate/handler.ts) 4105 portunda çalışır. [Ortak istemci](services/shared/model-client.ts) üzerinden Gateway’e gider. İsteğe bağlı `services/translate/.env` dosyasında `TRANSLATE_MODEL` ile modeli seçebilirsin. Varsayılan seçim özet testine dayanır, çeviri kalitesini ölçmez.
+2. [Makale akışı](services/personal/application/article.ts) önce kural tabanlı dil tespitini çağırır. Yalnızca `und` gelirse 4106 portundaki ikinci uzman Gateway’e bir kez sorar. Modeli `services/language/.env` içindeki `LANGUAGE_MODEL` ile seçebilirsin. Sonuç yine belirsizse akış durur. İngilizce metin çevrilir, Türkçe metin doğrudan kullanılır. Ardından özet ve anahtar kelime isteklerini birlikte başlatır. Çeviri başarısızsa ikisini de atlar.
+3. [Testte](tests/article.test.cjs) iki tüketicinin aynı çeviriyle başladığını incele. Tamamen bağımsız çalışmaları için her birine ayrı bir görev gönderilir.
+
+`POST /v1/jobs` çağrısında benzersiz bir `Idempotency-Key` ve JSON gövdesi kullan. Tek çeviri için `{"skills":["translate"],"text":"Hello"}`, örnek akış için `{"workflow":"article-analysis","text":"Hello"}` gönder. Bu uç noktadaki hazır akış makale analizidir. Kaydedilen sürümler için aşağıdaki çalıştırma API’sini kullan. Docker demosu dört kural tabanlı uzmanla çalışmaya devam eder.
+
+### Bağımlılığa göre yürütme
+
+[Motor](services/personal/application/workflow-executor.ts) JSON tanımını doğrular ve her adım için bir Promise oluşturur. Her adım yalnızca kendi `input` alanında referans verdiği sonuçları bekler. Bir dal hata verirse ona bağlı adımlar atlanır. Diğer dal çalışmaya devam eder. Dil seçimi ve Türkçe metinde çeviriyi atlama kararı makale akışına aittir.
+
+`npm run build:services && node --test tests/workflow.test.cjs` ile altı adımlı [örneği](tests/workflow.test.cjs) dene. Test B’yi bekletir. E’nin başlayabildiğini, D ve F’nin beklediğini doğrular.
+
+## Docker demosu
 
 Docker Compose açıkken proje kökünde `npm run demo` çalıştır. [Arayüzü aç](http://localhost:4002). Durdurmak için terminalde Ctrl+C kullan.
 
-İlk açılışta **Docker uzmanlarını kaydet** düğmesine bas. Hazır metinle **Görevi başlat** düğmesine tıkla. Tek tek kayıt için örnek dil kartı aşağıda.
+Kayıt ol. **Uzmanlar → Uzman ekle → Docker uzmanlarını kaydet** yolunu izle. **Hızlı görev** ekranında **Görevi başlat** düğmesine tıkla. Tek tek kayıt için örnek dil kartı aşağıda.
 
 ```text
 http://language:4000/.well-known/agent-card.json
@@ -44,6 +64,52 @@ http://language:4000/.well-known/agent-card.json
 
 ## İsteğe bağlı gelecek çalışmalar
 
-Ders projesi bu altı servis ve metin analiziyle sınırlı. Daha geniş plandaki hedef, bağımsız agent’larla Python fonksiyonu üretmek, kodu incelemek, test üretmek ve testleri izole ortamda çalıştırmak. [Görev sırası](docs/team/tasks/README.md) ve [tasarım belgeleri](docs/README.md) geliştirme sırasında başvuru içindir.
+Ders demosu metin servislerinin kompozisyonuna odaklanır. Daha geniş plandaki hedef, bağımsız agent’larla Python fonksiyonu üretmek, kodu incelemek, test üretmek ve testleri izole ortamda çalıştırmak. [Görev sırası](docs/team/tasks/README.md) ve [tasarım belgeleri](docs/README.md) geliştirme sırasında başvuru içindir.
 
 Yerel geliştirme için [Node.js 24 kurulum rehberi](docs/team/local-setup.md). Eski seyahat prototipi [legacy/travel](legacy/travel) altında. `npm start` ve `npm run train` bu prototipe aittir.
+
+## Workflow taslağı ve sürümleri
+
+[Yerel arayüzde](http://127.0.0.1:4002) kayıt ol. Personal servisi hesap başına workflow ve görev erişimini denetler. Eski `local-demo` kayıtları yeni hesaplara devredilmez. Agent dizini ortaktır. Doğrudan Registry ve A2A portları yerel geliştirme içindir.
+
+Tarayıcı oturumu 8 saatlik HttpOnly, SameSite=Strict cookie kullanır. Yazma isteklerinde `X-IFA-Client: web` gerekir. HTTPS kullanıldığında `COOKIE_SECURE=true` ayarla. Giriş ve kayıt `POST /v1/auth/login` ve `POST /v1/auth/register` üzerinden `name` ve `password` alır. Oturumu kapatmak için `POST /v1/auth/logout` kullan.
+
+Profil menüsünde makale örneğini yayımla ve ID’yi al. Bir anahtar oluştur ve yalnız bir kez gösterilen değeri yerel istemcinin `IFA_API_KEY` ortam değişkenine koy. İstemci, çalıştırma ve SSE isteklerinde `Authorization: Bearer <anahtar>` kullanır. Anahtar hesabın tüm yayımlanmış sürümlerini çalıştırabilir ve yalnızca kendi görevlerini izleyebilir. Anahtarı aynı panelden iptal edebilirsin.
+
+| İstek | İşlev |
+|---|---|
+| GET /v1/workflows | Taslakları listeler |
+| GET /v1/workflows/:id | Güncel tanımı, revision değerini ve sürüm listesini getirir |
+| PUT /v1/workflows/:id | Gövdede güncel revision ve yeni definition bekler |
+| POST /v1/workflows/:id/versions | Gövdedeki revision güncelse definition.version ile kalıcı kopya oluşturur |
+| GET /v1/workflows/:id/versions/1.0.0 | Kaydedilen 1.0.0 tanımını getirir |
+
+Eski bir revision ile yazma veya aynı version ile tekrar yayımlama 409 döndürür. Geçersiz tanım 422 döndürür. Arayüzdeki hazır makale demosu paket içindeki JSON dosyasını kullanır.
+
+### Yayımlanmış sürümü çalıştırma
+
+`POST /v1/workflows/:id/versions/:version/execute` için `Idempotency-Key` ve `{"text":"Students planted trees."}` gönder. Sunucu yeni görev için 202 ve `jobId`, `status`, `eventsUrl` döndürür. Aynı anahtar ve aynı istek mevcut görevi döndürür. Farklı sürüm veya metinle aynı anahtarı kullanırsan 409 alırsın.
+
+[Örnek istemci](examples/execute-workflow.mjs) tek bir SSE bağlantısıyla ilerlemeyi ve son sonucu alır. Polling kullanılmaz. Bağlantı kesilirse aynı eventsUrl son durumu gönderir. Son snapshot içinde her adımın çıktısı `children[].output.output` alanındadır.
+
+```sh
+node examples/execute-workflow.mjs "<id>" 1.0.0 "Students planted trees."
+```
+
+Komuttaki `<id>` yerine taslak oluştururken dönen kimliği yaz. Bu yerel API, `ifa-demo/` altındaki kayıtlı metin uzmanlarının 1.0.0 sözleşmelerini ve tek metin girdisini destekler. Yayımlanan makale JSON’u doğrudan çeviriyle başlar. Hazır demodaki dil kontrolü bu JSON’a dahil değildir.
+
+## Agent sahipliği ve sağlayıcı seçimi
+
+Yerel demoda uzman dizininden `http://127.0.0.1:4107/.well-known/agent-card.json` adresini kaydet. Ek anahtar kelime uzmanını ilk kaydeden hesap yönetir. Bu, yerel demo için bir sahiplik varsayımıdır. Önceden kayıtlı ve otomatik eklenen sistem uzmanları ortak kalır.
+
+- Yeni kayıt özel başlatılabilir. Açık bir kaydı özel yapınca 30 günlük geçiş başlar. Sahibi bu kararı geri alabilir.
+- Makale örneğini yayımlarken boş sağlayıcı alanı dinamik seçim yapar. Uygun aktif adaylar önce gelir. Seçim anındaki profil uyumu, sonuç kalitesi veya çevrimiçi olma garantisi vermez.
+- Adımda `agentId` varsa yalnız o agent seçilir. Geçişteki agent’a diğer hesaplar yeni sürüm sabitleyemez. Önceden yayımlanmış sürümlerin erişimi süre sonunda kesilir. Sahip kendi özel sürümlerinde erişimi korur.
+- Dizin açıldığında veya yenilendiğinde etkilenen sabit sürümler gösterilir. Harici bildirim ve herkese açık workflow paylaşımı yoktur.
+- `npm run demo:llm` ve `npm run demo` Registry ile Personal arasında ortak bir gizli değer üretir. Bunları elle başlatırken aynı rastgele `REGISTRY_TOKEN` değerini ver. Doğrudan harici agent erişimi için sağlayıcının kendi erişim kontrolü gerekir.
+
+## Görsel akış editörü
+
+Girişte makale örneği açılır. Uzmanı sol menüden sürükle veya tıkla. Metin üreten bir kartın sağ noktasına, ardından hedef karta tıkla. Alternatif olarak hedefi seçip **Metin kaynağı** listesini kullan. Yeni adımlar varsayılan olarak giriş metnini alır. Kaynak kartını kaldırırsan bağlı adımlar tekrar giriş metnine bağlanır.
+
+**Kaydet → Yayımla → Çalıştır** ile sonuçları SSE üzerinden izle. Yayımlanmış akışı değiştirirken sürümü artır. **Akışlarım** son taslağı açar. Bağlantılar SQLite'ta, kart konumları yalnız bu tarayıcıda saklanır. Metin editörü tek metin girdili adımlar ve en fazla 16 kart destekler.
