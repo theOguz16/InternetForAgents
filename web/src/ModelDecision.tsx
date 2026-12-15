@@ -15,10 +15,9 @@ export function ModelDecision({ model, durationMs, executionMs, queueMs, selecti
   const { candidates, policy } = selection;
   const tie = candidates.length > 1 && candidates.every(c => c.success === candidates[0].success && c.coverage === candidates[0].coverage);
   return <div className="decision">
-    <strong>{model}</strong>
-    <p>Bu istek · {durationMs} ms toplam · {queueMs} ms kuyruk · {executionMs} ms işlem</p>
-    <details open>
-      <summary>Bu model neden seçildi?</summary>
+    <details>
+      <summary>{model} · {durationMs} ms</summary>
+      <p>Kuyruk {queueMs} ms · İşlem {executionMs} ms</p>
       <p>{tie && (policy === 'balanced' || policy === 'quality')
         ? 'Teknik başarı ve kelime kapsamı eşitti. Ortalama yanıt süresi en kısa olan model seçildi.'
         : reasons[policy]}</p>
