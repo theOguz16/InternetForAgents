@@ -21,6 +21,7 @@ services:
       - registry-data:/app/data
     environment:
       ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000,http://statistics:4000
+      REGISTRY_TOKEN: ${REGISTRY_TOKEN:?Set REGISTRY_TOKEN}
       SERVICE_NAME: registry
       PORT: 4000
       HOST: 0.0.0.0
@@ -34,6 +35,7 @@ services:
     environment:
       REGISTRY_URL: http://registry:4000
       ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000,http://statistics:4000
+      REGISTRY_TOKEN: ${REGISTRY_TOKEN:?Set REGISTRY_TOKEN}
       SERVICE_NAME: personal
       PORT: 4000
       HOST: 0.0.0.0

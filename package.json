@@ -9,7 +9,7 @@
   "scripts": {
     "benchmark:summary": "npm run build:services && node scripts/benchmark-summary.cjs",
     "demo:llm": "npm run build && node scripts/local-demo.cjs",
-    "demo": "docker compose --profile integration up --build",
+    "demo": "REGISTRY_TOKEN=$(node -p 'require(\"node:crypto\").randomBytes(32).toString(\"hex\")') docker compose --profile integration up --build",
     "start": "node legacy/travel/server.js",
     "train": "node legacy/travel/train-planner.js",
     "dev:service": "tsx services/main.ts",

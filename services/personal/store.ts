@@ -1,6 +1,11 @@
+import { identity } from "./auth.js";
+import { initializeWorkflows } from "./workflows.js";
 import { DatabaseSync } from "node:sqlite";
 import type { Child } from "./orchestrator.js";
 export interface Job {
+  owner?: string;
+  keyId?: string;
+  workflowRef?: { id: string; version: string };
   id: string;
   status: "running" | "completed" | "partial" | "failed" | "unknown";
   revision: number;
@@ -13,10 +18,14 @@ export interface SavedState {
 }
 export class PersonalStore {
   private db: DatabaseSync;
+  readonly auth: ReturnType<typeof identity>;
+  readonly workflows: ReturnType<typeof initializeWorkflows>;
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;");
     this.db.exec("CREATE TABLE IF NOT EXISTS personal_state (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)");
+    this.auth = identity(this.db);
+    this.workflows = initializeWorkflows(this.db);
   }
   load(): SavedState {
     const row = this.db.prepare("SELECT body FROM personal_state WHERE id=1").get();

@@ -102,3 +102,45 @@ test('Makale örneği: iki tüketici de doğrudan çeviri çıktısını okur', 
     assert.deepEqual(step.input.text, { source: 'step', step: 'translate', pointer: '/text' });
   }
 });
+
+const { compileWorkflow } = require('../dist/services/personal/application/workflow-executor.js');
+const graph = () => wf([
+  step('f',{left:fromStep('d'),right:fromStep('e')}),
+  step('e',{x:fromStep('c')}), step('d',{x:fromStep('b')}),
+  step('b',{x:fromStep('a')}), step('c',{x:fromStep('a')}),
+  step('a',{x:fromInput}),
+]);
+
+test('DAG: B beklerken E başlar, F hem D hem E sonucunu alır', async () => {
+  const gate = Promise.withResolvers();
+  const seen = [];
+  const execution = compileWorkflow(graph())({x:0}, async ({id}, input) => {
+    seen.push([id,input]);
+    if (id === 'b') await gate.promise;
+    return {out:id==='f'?input.left+input.right:input.x+1};
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(seen.map(([id])=>id),['a','b','c','e']);
+  gate.resolve();
+  const result = await execution;
+  assert.deepEqual(seen.slice(-2),[['d',{x:2}],['f',{left:3,right:3}]]);
+  assert.deepEqual(result.get('f'),{state:'completed',output:{out:6}});
+});
+
+test('DAG: bir dalın hatası yalnız bağımlı adımları engeller', async () => {
+  const result = await compileWorkflow(graph())({x:0},async ({id})=>{
+    if(id==='b') throw Error('offline');
+    return {out:1};
+  });
+  assert.equal(result.get('b').state,'failed');
+  assert.equal(result.get('d').state,'skipped');
+  assert.equal(result.get('e').state,'completed');
+  assert.equal(result.get('f').state,'skipped');
+});
+
+test('DAG: geçersiz graf çalışmaz ve fazla büyük çıktı tüketiciye geçmez', async () => {
+  assert.throws(()=>compileWorkflow(wf([step('a',{x:fromStep('a')})])),/invalid_workflow/);
+  const results = await compileWorkflow(graph())({x:0},async ()=>({out:'too long'}));
+  assert.equal(results.get('a').state,'failed');
+  assert.equal(results.get('b').state,'skipped');
+});

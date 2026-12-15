@@ -39,6 +39,8 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
   // Karttaki çalışma modu gerçek handler ile aynı kaynaktan gelir; fixture yanlış tanıtılmaz.
   const description = business.mode === "fixture"
     ? "Development fixture; no real text analysis"
+    : role === "translate" ? "English to Turkish translation via Model Gateway"
+    : role === "languageModel" ? "Second language check via Model Gateway"
     : role === "language" ? "Rule-based Turkish/English detection; uncertain input returns und"
     : role === "statistics" ? "Counts words, sentences and characters including spaces"
     : role === "summary" && business.mode === "model" ? "Turkish summary via Model Gateway"

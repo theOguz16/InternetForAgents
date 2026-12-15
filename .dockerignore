@@ -3,6 +3,8 @@ node_modules
 .git
 .env
 .env.*
+**/.env
+**/.env.*
 spikes
 dist
 legacy

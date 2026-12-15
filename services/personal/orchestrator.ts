@@ -1,3 +1,4 @@
+import { registryHeaders } from "../shared/registry-access.js";
 import { randomUUID } from "node:crypto"; //Her gönderilen mesaj için benzersiz kimlik oluşturur.
 import { AgentCard, Artifact, SendMessageRequest, TaskState } from "@a2a-js/sdk"; //AgentCard: Agentın kimliği yetenekleri ve bağlantı bilgileri. Artifact: Görev çıktısı. SendMessageRequest: Agent'a gönderilen mesaj. TaskState: Görev durumu.
 import { ClientFactory, JsonRpcTransportFactory } from "@a2a-js/sdk/client"; // ClientFactory: Agent ile iletişim kurmak için istemci oluşturur. JsonRpcTransportFactory: JSON-RPC protokolü üzerinden iletişim sağlar.
@@ -6,25 +7,27 @@ import { profiles, validResult, type Specialist, type SpecialistResult } from ".
 
 // Ana agentın oluşturduğu alt görevlerin durumu ve çıktısı.
 export interface Child {
+  agentId?: string;
+  stepId?: string;
   skill: Specialist;
-  state: "discovering" | "working" | "completed" | "failed" | "unknown";
+  state: "waiting" | "skipped" | "discovering" | "working" | "completed" | "failed" | "unknown";
   selectedAgent?: { id: string; name: string };
   selectionReason?: string;
   remoteTaskId?: string;
   output?: SpecialistResult;
   error?: string;
 }
-interface Candidate { id: string; name: string; endpoint: string; profiles: string[] }
+interface Candidate { visibility?: string; privateAt?: number; mine?: boolean; id: string; name: string; endpoint: string; profiles: string[] }
 
 // Alt görevleri çalıştırmak için kayıt defteri ile iletişim kurar ve uygun sağlayıcıyı seçer. Seçilen sağlayıcıya göre görev gönderir ve çıktıyı toplar.
-export async function runChild(child: Child, text: string, registryUrl: string, allowed: Set<string>, signal: AbortSignal, changed: () => void) {
+export async function runChild(child: Child, text: string, registryUrl: string, allowed: Set<string>, signal: AbortSignal, changed: () => void, owner?: string, publishedAt?: string) {
   let submitted = false;
   try {
     //Dinamik agent keşfi: Kayıt defterinden uygun sağlayıcıları alır ve izinli olanlar arasından seçim yapar. (Loose coupling)
     const profile = profiles[child.skill];
     const url = new URL("/v1/agents", registryUrl);
     url.searchParams.set("profile", profile);
-    const response = await fetch(url, { signal, redirect: "error" });
+    const response = await fetch(url, { headers:registryHeaders(owner,publishedAt), signal, redirect: "error" });
     if (!response.ok) throw new Error("discovery_failed");
     const body = await response.json() as { agents?: Candidate[] };
     if (!Array.isArray(body.agents) || body.agents.length > 100) throw new Error("invalid_registry_response");
@@ -32,21 +35,29 @@ export async function runChild(child: Child, text: string, registryUrl: string, 
     const candidates = body.agents.filter(candidate => {
       try {
         const endpoint = new URL(candidate.endpoint);
+        if (child.agentId && candidate.id !== child.agentId) return false;
+        if (candidate.visibility === "deprecated" && !candidate.mine && !publishedAt) return false;
+        if (candidate.visibility === "private" && !candidate.mine) return false;
         return typeof candidate.id === "string" && typeof candidate.name === "string" && candidate.profiles.includes(profile)
           && allowed.has(endpoint.origin) && endpoint.pathname === "/a2a" && !endpoint.username && !endpoint.password && !endpoint.search && !endpoint.hash;
       } catch { return false; }
-    }).sort((a, b) => a.id.localeCompare(b.id)); // Kimlik sırasına göre sıralama, seçimde deterministiklik sağlar.
+    }).sort((a, b) => Number(a.visibility === "deprecated") - Number(b.visibility === "deprecated") || a.id.localeCompare(b.id)); // Kimlik sırasına göre sıralama, seçimde deterministiklik sağlar.
     const selected = candidates[0];
     if (!selected) throw new Error("no_provider");
     child.selectedAgent = { id: selected.id, name: selected.name };
-    child.selectionReason = "İzinli ve uyumlu adaylar arasında kimlik sırasındaki ilk sağlayıcı; kalite sıralaması değildir.";
+    child.selectionReason = child.agentId ? "Bu adım belirli bir sağlayıcıya sabitlendi." : "Uyumlu sağlayıcılar arasında aktif olanlara öncelik verildi.";
+    if (selected.visibility === "deprecated" && selected.privateAt)
+      child.selectionReason += " Özel erişime geçiş tarihi " + new Date(selected.privateAt).toISOString();
     child.state = "working"; changed();
 
     // Registry yalnızca adres buldurur. Görev verisi doğrudan seçilen uzmana gider.
     const guardedFetch: typeof fetch = (input, init) => {
       const target = new URL(input instanceof Request ? input.url : String(input));
       if (target.href !== selected.endpoint) throw new Error("endpoint_not_allowed");
-      return fetch(input, { ...init, signal: AbortSignal.any([signal, ...(init?.signal ? [init.signal] : [])]), redirect: "error" });
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      if (target.origin === "http://127.0.0.1:4107" && process.env.EXTRA_AGENT_TOKEN)
+        headers.set("x-ifa-agent",process.env.EXTRA_AGENT_TOKEN);
+      return fetch(input, { ...init, headers, signal: AbortSignal.any([signal, ...(init?.signal ? [init.signal] : [])]), redirect: "error" });
     };
     // JSON-RPC istemcisi oluşturur ve seçilen sağlayıcıya bağlanır. Görev mesajını gönderir ve çıktıyı toplar.
     const factory = new ClientFactory({ transports: [new JsonRpcTransportFactory({ fetchImpl: guardedFetch })] });

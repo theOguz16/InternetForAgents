@@ -5,6 +5,7 @@ import { type AgentRegistration, type Entry, type LegacyAgentEntry, type Manifes
 
 export type { AgentRegistration, Entry, LegacyAgentEntry, ManifestAgentEntry };
 export class CapabilityVersionConflict extends Error {}
+export class OwnershipConflict extends Error {}
 export class RegistryCapacityError extends Error {}
 export class RegistryStore {
   private db: DatabaseSync;
@@ -18,6 +19,10 @@ export class RegistryStore {
     this.db.exec(`CREATE TABLE IF NOT EXISTS agents (
       id TEXT PRIMARY KEY, card_url TEXT NOT NULL UNIQUE, body TEXT NOT NULL
     )`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS agent_access (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL, private_at INTEGER
+    );
+    INSERT OR IGNORE INTO agent_access SELECT id,'system',NULL FROM agents;`);
     this.db.exec("CREATE TABLE IF NOT EXISTS capability_versions (id TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(id, version))");
   }
   // Agent kayıtlarını listeler ve kimlik sırasına göre döndürür. (Deterministic order)
@@ -28,7 +33,13 @@ export class RegistryStore {
     const row = this.db.prepare("SELECT body FROM agents WHERE id=?").get(id);
     return row ? JSON.parse(String(row.body)) : undefined;
   }
-  save(value: AgentRegistration): { entry: Entry; created: boolean } {
+  access(id: string) {
+    return this.db.prepare("SELECT owner,private_at FROM agent_access WHERE id=?").get(id);
+  }
+  change(id: string, owner: string, privateAt: number | null) {
+    return this.db.prepare("UPDATE agent_access SET private_at=? WHERE id=? AND owner=?").run(privateAt,id,owner).changes;
+  }
+  save(value: AgentRegistration, owner = "system", privateAt: number | null = null): { entry: Entry; created: boolean } {
     // Tip sistemi dışından gelen çağrılarda eksik veya belirsiz kayıt türünü erken reddederiz.
     if (!value || (value.kind !== "legacy" && value.kind !== "manifest")) {
       throw new TypeError("invalid_registration_kind");
@@ -43,6 +54,8 @@ export class RegistryStore {
       const existing = this.db.prepare("SELECT id FROM agents WHERE card_url=?").get(value.cardUrl);
       if (!existing && Number(this.db.prepare("SELECT COUNT(*) AS total FROM agents").get()?.total) >= 100) throw new RegistryCapacityError();
       const id = existing ? String(existing.id) : randomUUID();
+      if (existing && this.access(id)?.owner !== owner) throw new OwnershipConflict();
+      if (!existing) this.db.prepare("INSERT INTO agent_access VALUES (?,?,?)").run(id,owner,privateAt);
       let entry: Entry;
       if (value.kind === "manifest") {
         // Sürüm kaydı agent snapshot'ıyla aynı transaction'da saklanır; eski sürümün

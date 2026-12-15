@@ -25,6 +25,7 @@ export const workflowSchema = {
         required: ["id", "capability", "requires", "input", "outputs", "budget", "required"],
         properties: {
           id: identifier,
+          agentId: { type: "string", pattern: "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$" },
           capability: {
             type: "object", additionalProperties: false, required: ["id", "version"],
             properties: { id: capabilityId, version: semver },

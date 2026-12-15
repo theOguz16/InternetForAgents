@@ -1,5 +1,5 @@
 import Ajv from "ajv";
-export const profiles = { language: "text-language.v1", keywords: "text-keywords.v1", summary: "text-summary.v1", statistics: "text-statistics.v1" } as const;
+export const profiles = { languageModel: "text-language-model.v1", translate: "text-translate-en-tr.v1", language: "text-language.v1", keywords: "text-keywords.v1", summary: "text-summary.v1", statistics: "text-statistics.v1" } as const;
 export type Specialist = keyof typeof profiles;
 export interface TextInput { profile: string; text: string }
 export interface SpecialistResult { profile: string; mode: "fixture" | "deterministic" | "model"; output: unknown }
@@ -11,11 +11,13 @@ export const schemas = Object.fromEntries(Object.entries(profiles).map(([role, p
   const output = role === "statistics"
     ? { type: "object", additionalProperties: false, required: ["words", "sentences", "characters"],
         properties: { words: count, sentences: count, characters: count } }
+    : role === "languageModel"
+    ? { type: "object", additionalProperties: false, required: ["language","model"], properties: { language: { enum: ["tr","en","und"] }, model: { type: "string", minLength: 1, maxLength: 128 } } }
     : role === "language"
     ? { type: "object", additionalProperties: false, required: ["language"], properties: { language: { enum: ["tr", "en", "und"] } } }
     : role === "keywords"
     ? { type: "object", additionalProperties: false, required: ["keywords"], properties: { keywords: { type: "array", maxItems: 10, uniqueItems: true, items: { type: "string", minLength: 1, maxLength: 128 } } } }
-    : { type: "object", additionalProperties: false, required: ["summary"], properties: {
+    : { type: "object", additionalProperties: false, required: [role === "translate" ? "text" : "summary"], properties: {
       queueMs: { type: "integer", minimum: 0 }, executionMs: { type: "integer", minimum: 0 },
       selection: { type: "object", additionalProperties: false, required: ["policy", "candidates"], properties: {
         policy: { enum: ["agent", "gateway", "fast", "balanced", "quality"] },
@@ -26,7 +28,7 @@ export const schemas = Object.fromEntries(Object.entries(profiles).map(([role, p
           }
         }}
       }},
-      model: { type: "string", minLength: 1 }, durationMs: { type: "integer", minimum: 0 }, summary: { type: "string", minLength: 1, maxLength: 2000 } } };
+      model: { type: "string", minLength: 1 }, durationMs: { type: "integer", minimum: 0 }, [role === "translate" ? "text" : "summary"]: { type: "string", minLength: 1, maxLength: role === "translate" ? 8000 : 2000, pattern: "\\S" } } };
   return [profile, {
     input: { type: "object", additionalProperties: false, required: ["profile", "text"], properties: { profile: { const: profile }, text: { type: "string", minLength: 1, maxLength: 8000, pattern: "\\S" } } },
     result: { type: "object", additionalProperties: false, required: ["profile", "mode", "output"], properties: { profile: { const: profile }, mode: { enum: ["fixture", "deterministic", "model"] }, output } },

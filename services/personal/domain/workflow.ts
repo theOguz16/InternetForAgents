@@ -13,6 +13,7 @@ export type InputSource =
   | { source: "step"; step: string; pointer: string };
 export interface WorkflowStep {
   id: string;
+  agentId?: string;
   capability: CapabilityRef;
   requires: { sideEffects: "none" };
   input: Record<string, InputSource>;
