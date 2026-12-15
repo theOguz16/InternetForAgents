@@ -38,7 +38,7 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     const key = req.header("Idempotency-Key");
     if (!key || !/^[\x21-\x7e]{1,128}$/.test(key)) { res.status(400).json({ error: "invalid_idempotency_key" }); return; }
     if (!body || Object.keys(body).some(name => !["text", "skills"].includes(name)) || !Array.isArray(body.skills)
-      || body.skills.length < 1 || body.skills.length > 3 || new Set(body.skills).size !== body.skills.length
+      || body.skills.length < 1 || body.skills.length > Object.keys(profiles).length || new Set(body.skills).size !== body.skills.length
       || !body.skills.every((skill: unknown) => typeof skill === "string" && Object.hasOwn(profiles, skill))) {
       res.status(400).json({ error: "invalid_job" }); return;
     }

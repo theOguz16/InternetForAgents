@@ -22,11 +22,14 @@ export class RegistryStore {
     this.storage = path === ":memory:" ? "memory" : "sqlite";
     this.db = new DatabaseSync(path);
     this.db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;");
+    // Agent bilgileri ve manifest snapshot'ları tek bir transaction'da saklanır; eski sürümün
+    // başka içerikle tekrar tanıtılması güncelleme sırasında da engellenir.
     this.db.exec(`CREATE TABLE IF NOT EXISTS agents (
       id TEXT PRIMARY KEY, card_url TEXT NOT NULL UNIQUE, body TEXT NOT NULL
     )`);
     this.db.exec("CREATE TABLE IF NOT EXISTS capability_versions (id TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(id, version))");
   }
+  // Agent kayıtlarını listeler ve kimlik sırasına göre döndürür. (Deterministic order)
   list(): Entry[] {
     return this.db.prepare("SELECT body FROM agents ORDER BY id").all().map(row => JSON.parse(String(row.body)));
   }

@@ -1,6 +1,8 @@
 # Internet for Agents — dokümantasyon
 
-Güncel tasarım tabanı: **S1.0 / 15 Ekim 2026**. Uygulama, çalışan yerel metin demosudur; geliştirici tarafından genişletilen platform hedefi henüz uygulanmamıştır.
+İlk kez açıyorsan [çalışan demoyla başla](../README.md). Buradaki S1.0 belgeleri hedef tasarımı anlatır. Bir görev üzerinde çalışırken yalnızca ilgili bölümü aç.
+
+[Görev sırası](team/tasks/README.md) · [Demo rehberi](development/demo-ui.md) · [Yerel kurulum](team/local-setup.md)
 
 ## Tasarım ve plan
 

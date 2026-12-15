@@ -1,4 +1,4 @@
-/** Registry'nin tükettiği kart alanları. Tam A2A uygunluk sertifikası değildir. */
+// AgentCard, A2A üzerinden iletişim kurmak için kullanılan bir karttır. Kart, agent'ın yeteneklerini ve arayüzlerini tanımlar ve kayıt defterine kaydedilir.
 export interface RegistryCard {
   name: string;
   skillIds: string[];

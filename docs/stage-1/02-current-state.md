@@ -32,6 +32,6 @@ Uygulama referansı: `cbc8d07`, dal `oguzhan`. 15 Ekim Docker/tarayıcı raporu 
 
 ## Geçiş sırası
 
-Genel tanım/validator → sahiplik/genel kayıt → şablon → doğrudan çağrı → DAG/context → runner → ekip agent’ları → UI → değerlendirme. Mevcut metin profilleri migration sırasında eski kimlikleriyle çalışmaya devam eder; alias eşlemesi ayrıca sürümlenir. DB kopyası alınmadan migration uygulanmaz. Eski seyahat prototipi ayrı legacy alana taşınana kadar kökteki `npm start` komutu yeni platform değildir.
+Genel tanım/validator → sahiplik/genel kayıt → şablon → doğrudan çağrı → DAG/context → runner → ekip agent’ları → UI → değerlendirme. Mevcut metin profilleri migration sırasında eski kimlikleriyle çalışmaya devam eder; alias eşlemesi ayrıca sürümlenir. DB kopyası alınmadan migration uygulanmaz. Kökteki `npm start` komutu `legacy/travel` altındaki seyahat prototipini açar.
 
 Bu doküman turu uygulama, DB veya çalışan Docker servislerinin davranışını değiştirmez.

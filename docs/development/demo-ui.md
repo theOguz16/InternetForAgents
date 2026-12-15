@@ -22,10 +22,10 @@ Arayüzü geliştirirken `npm run dev:web` Vite’ı `http://localhost:3000` üz
 
 ## Demo akışı
 
-1. Uzman dizininde Agent Card adreslerini tek tek kaydedin. Docker için `http://language:4000/.well-known/agent-card.json`, `http://keywords:4000/.well-known/agent-card.json` ve `http://summary:4000/.well-known/agent-card.json` kullanılır.
+1. Uzman dizininde Agent Card adreslerini tek tek kaydedin. Docker için `http://language:4000/.well-known/agent-card.json`, `http://keywords:4000/.well-known/agent-card.json`, `http://statistics:4000/.well-known/agent-card.json` ve `http://summary:4000/.well-known/agent-card.json` kullanılır.
 2. Docker dışında `http://127.0.0.1:4101/.well-known/agent-card.json` gibi yerel uzman adresleri kullanılır.
 3. Metni girin, becerileri seçin ve görevi başlatın.
-4. Her becerinin sağlayıcısı, durumu, seçim gerekçesi ve sonucu gösterilir. Özetin örnek çıktı olduğu açıkça etiketlenir.
+4. Her becerinin sağlayıcısı, durumu, seçim gerekçesi ve sonucu gösterilir. Özet, metinden kural tabanlı seçilen tek cümledir.
 5. Bitmiş işten sonra “Yeni görev hazırla” yeni idempotency anahtarı oluşturur. Aynı içeriği normal gönderim düğmesiyle tekrarlamak mevcut işi getirir.
 
 ## Mimari

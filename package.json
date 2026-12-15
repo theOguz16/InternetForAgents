@@ -7,8 +7,11 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "start": "node server.js",
-    "train": "node train-planner.js",
+    "benchmark:summary": "npm run build:services && node scripts/benchmark-summary.cjs",
+    "demo:llm": "npm run build && node scripts/local-demo.cjs",
+    "demo": "docker compose --profile integration up --build",
+    "start": "node legacy/travel/server.js",
+    "train": "node legacy/travel/train-planner.js",
     "dev:service": "tsx services/main.ts",
     "build:services": "tsc -p tsconfig.services.json",
     "start:service": "node dist/services/main.js",

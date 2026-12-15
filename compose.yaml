@@ -20,7 +20,7 @@ services:
     volumes:
       - registry-data:/app/data
     environment:
-      ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000
+      ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000,http://statistics:4000
       SERVICE_NAME: registry
       PORT: 4000
       HOST: 0.0.0.0
@@ -33,7 +33,7 @@ services:
       - personal-data:/app/data
     environment:
       REGISTRY_URL: http://registry:4000
-      ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000
+      ALLOWED_AGENT_ORIGINS: http://language:4000,http://keywords:4000,http://summary:4000,http://statistics:4000
       SERVICE_NAME: personal
       PORT: 4000
       HOST: 0.0.0.0
@@ -75,6 +75,18 @@ services:
       HOST: 0.0.0.0
     ports:
       - "127.0.0.1:4103:4000"
+  statistics:
+    <<: *service
+    profiles: ["statistics", "integration"]
+    volumes:
+      - statistics-data:/app/data
+    environment:
+      PUBLIC_BASE_URL: http://statistics:4000
+      SERVICE_NAME: statistics
+      PORT: 4000
+      HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:4104:4000"
 
 volumes:
   registry-data:
@@ -82,3 +94,4 @@ volumes:
   language-data:
   keywords-data:
   summary-data:
+  statistics-data:

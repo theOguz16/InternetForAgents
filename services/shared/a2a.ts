@@ -8,6 +8,7 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
   const profile = profiles[role];
   const executor: AgentExecutor = {
     async execute(ctx: RequestContext, bus: ExecutionEventBus) {
+      // Görevinin kimliği ve bağlamı, SDK tarafından oluşturulur ve alt görevler için kullanılır. (Loose coupling)
       const task = Task.fromJSON({ id: ctx.taskId, contextId: ctx.contextId, status: { state: TaskState.TASK_STATE_SUBMITTED } });
       bus.publish(AgentEvent.task(task));
       const status = (state: TaskState) => bus.publish(AgentEvent.statusUpdate(TaskStatusUpdateEvent.fromJSON({ taskId: task.id, contextId: task.contextId, status: { state } })));
@@ -39,6 +40,9 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
   const description = business.mode === "fixture"
     ? "Development fixture; no real text analysis"
     : role === "language" ? "Rule-based Turkish/English detection; uncertain input returns und"
+    : role === "statistics" ? "Counts words, sentences and characters including spaces"
+    : role === "summary" && business.mode === "model" ? "Turkish summary via Model Gateway"
+    : role === "summary" ? "Extractive summary based on words shared across sentences"
     : "Word-frequency keywords with Turkish/English stop-word filtering; no semantic model";
   const card = AgentCard.fromJSON({ name: `${role} ${business.mode} agent`, description, version: "0.2.0",
     supportedInterfaces: [{ url: `${baseUrl}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],

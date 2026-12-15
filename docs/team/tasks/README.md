@@ -1,6 +1,39 @@
 # Uygulama görevleri
 
-67 GitHub Issue: 62 Teslim A, 5 gelecek seviye. Gerçek kişi ataması yapılmadı. Base develop; çözümler PR ile, son review Oguzhan’da.
+67 planlı görev var. 62 görev Teslim A, 5 görev sonraki aşamalar için. Entegrasyon dalı `develop`.
+
+## Ders demosu hedefi — Kompozisyonu API olarak yayımlama
+
+Geliştirici, platformda keşfettiği agentları bir iş akışında birleştirip kaydedebilecek. Kendi uygulamasından tek bir API çağrısıyla bu akışı başlatabilecek.
+
+- [ ] D02 ve D03 kapsamında makale analizi akışını çalıştır. Dil tespitinden sonra gerekirse metni çevir. Özet ve anahtar kelime agentlarını aynı Türkçe metin üzerinde paralel çalıştır.
+- [ ] Kaydedilen akışı **API olarak yayımla** seçeneğiyle erişime aç. Önerilen çağrı `POST /v1/services/article-analyzer/execute`. Erişimi API anahtarıyla sınırla.
+- [ ] Bağımsız bir örnek uygulamadan metin gönder. Dönen `jobId` ile mevcut görev API’sinden sonucu al ve özeti ve anahtar kelimeleri birlikte göster.
+
+**Sonraki aşama** — Yayımlanan kompozisyonu Registry’ye bir servis olarak kaydet. Başka bir iş akışında tek adım olarak kullanılabilsin.
+
+## Derslerden sonraki ilk geliştirme
+
+- [ ] Summary Agent’a B08 model servisi üzerinden yerel Ollama desteği ekle. Cihaza uygun küçük bir model seç. Mevcut kural tabanlı modu koru. Girdi ve çıktı şemalarını değiştirmeden Agent Card açıklamasını ve sonuç modunu etkin yönteme göre güncelle. Aynı metni iki modda dene ve model erişilemediğinde diğer uzmanların sonuçlarının korunduğunu doğrula.
+
+## Gelecek fikir — Platform SDK’sı
+
+Kayıt ve çağrı sözleşmeleri kararlı hâle geldiğinde B05 şablonuyla ve bağımsız bir Python agent’ıyla entegrasyonu dene. Tekrarlanan işleri ölç. Python ve TypeScript için isteğe bağlı bir SDK ile Agent Card ve Manifest üretimini, A2A sunucusunun kurulumunu ve Registry kaydını kolaylaştırmayı değerlendir. SDK olmadan da bağlantı mümkün kalmalı. Bu fikir henüz Teslim A kapsamında değil.
+
+## Açık mimari konu — Semantik uyumluluk
+
+D02 ve D03 iş akışlarını tasarlarken aynı alan adı ve veri tipinin aynı anlamı garanti etmediğini hesaba kat. Örneğin bir agent sıcaklığı Celsius olarak üretirken diğeri Fahrenheit bekleyebilir. Birimlerin sözleşmede nasıl belirtileceğini ve açık dönüşüm bulunmadığında bağlantının nasıl reddedileceğini değerlendir. Test örneği olarak 32 °C değerinin 32 °F diye sessizce aktarılmadığını doğrula.
+
+## Tek geliştiriciyle devam planı
+
+13 Aralık 2026 itibarıyla kalan geliştirme işlerini Oğuzhan (@theOguz16) üstleniyor. Görev dosyalarındaki eski atama notları tarihsel. GitHub atamaları ayrıca yönetiliyor. Bağımsız katılımcı gerektiren B09 ve H08 için gerçek katılımcılar hâlâ gerekli.
+
+1. Önce mevcut PR’ları incele. D01 (#78) ve E01 (#79) temelinde D02 (#80), B01 (#81) ve C01 (#83) değişikliklerini kabul kriterleriyle karşılaştır. B03 ve B05 için önceki birleşmeleri açık issue’larla karşılaştır.
+2. D01 kabulünden sonra D04, ardından B05 de doğrulanınca B06 üzerinde çalış. E01 ve diğer önkoşullar tamamlandığında B10 ile doğrudan çağrıyı doğrula.
+3. Kod demosu için F02–F04 uzmanlarını sırayla geliştir. C03 ve C05 üzerinden D03’ü, E06 üzerinden E07’yi tamamla. F05 ile akışı birleştir ve runner sınırlarını E08 ile doğrula.
+4. G02’den başlayarak arayüzü aşağıdaki bağımlılıklara göre bağla. Ölçümlerde H06 (#82) ve H02 (#84) çalışmalarını kontrol et. H02 kabulünde E10 bağımlılığını doğrula.
+
+Bu sıra ilk çalışan demo için öncelikleri gösterir. Tüm teslim koşulları aşağıdaki görevlerde geçerlidir. Ek #76 görevi (#77) ortak geliştirme kurallarını kapsıyor.
 
 | Task | Yerel ayrıntı | GitHub | Bağımlılıklar |
 | --- | --- | --- | --- |

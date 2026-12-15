@@ -1,11 +1,13 @@
+import { ModelDecision, type Metrics } from "./ModelDecision";
 import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-type Skill = 'language' | 'keywords' | 'summary';
-const labels: Record<string, string> = { language: 'Dil tespiti', keywords: 'Anahtar kelimeler', summary: 'Kısa özet', running: 'Çalışıyor', discovering: 'Uzman aranıyor', working: 'İşleniyor', completed: 'Tamamlandı', partial: 'Kısmi sonuç', failed: 'Başarısız', unknown: 'Durum belirsiz' };
+const allSkills = ['language', 'keywords', 'summary', 'statistics'] as const;
+type Skill = typeof allSkills[number];
+const labels: Record<string, string> = { language: 'Dil tespiti', keywords: 'Anahtar kelimeler', summary: 'Kısa özet', statistics: 'Metin istatistikleri', running: 'Çalışıyor', discovering: 'Uzman aranıyor', working: 'İşleniyor', completed: 'Tamamlandı', partial: 'Kısmi sonuç', failed: 'Başarısız', unknown: 'Durum belirsiz' };
 interface Agent { id: string; name: string; profiles: string[] }
-interface Child { skill: Skill; state: string; selectedAgent?: { name: string }; selectionReason?: string; error?: string; output?: { mode: string; output: { language?: string; keywords?: string[]; summary?: string } } }
+interface Child { skill: Skill; state: string; selectedAgent?: { name: string }; selectionReason?: string; error?: string; output?: { mode: string; output: Metrics & { language?: string; keywords?: string[]; summary?: string; words?: number; sentences?: number; characters?: number } } }
 interface Job { id: string; status: string; revision: number; children: Child[] }
 const errorLabels: Record<string, string> = { no_provider: 'Bu beceri için izinli sağlayıcı bulunamadı.', provider_failed: 'Uzman görevi tamamlayamadı.', discovery_failed: 'Registry’ye ulaşılamadı veya yanıt alınamadı.', deadline_exceeded: 'Bekleme süresi doldu; uzak görev devam ediyor olabilir.', personal_restarted: 'Personal yeniden başladı; uzak görev otomatik tekrar gönderilmedi.', execution_unknown: 'Bağlantı nedeniyle son durum belirlenemedi.' };
 async function jsonResponse(response: Response) {
@@ -14,8 +16,8 @@ async function jsonResponse(response: Response) {
   return body;
 }
 function App() {
-  const [text, setText] = useState('Merhaba dünya. Robot robot ve sensör birlikte çalışıyor.');
-  const [skills, setSkills] = useState<Skill[]>(['language', 'keywords', 'summary']);
+  const [text, setText] = useState('Bugün hava güzel. Robot ve sensör birlikte çalışıyor. Sensör sıcaklığı ölçüyor. Robot verileri kaydediyor.');
+  const [skills, setSkills] = useState<Skill[]>([...allSkills]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [registryError, setRegistryError] = useState('');
   const [cardUrl, setCardUrl] = useState('');
@@ -84,10 +86,10 @@ function App() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Görev gönderilemedi'); }
     finally { setBusy(false); }
   }
-  async function register(event: FormEvent) {
-    event.preventDefault(); setRegistryBusy(true); setRegistryError('');
+  async function register(urls: string[]) {
+    setRegistryBusy(true); setRegistryError('');
     try {
-      await jsonResponse(await fetch('/registry/agents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardUrl }), signal: AbortSignal.timeout(7000) }));
+      for (const cardUrl of urls) await jsonResponse(await fetch('/registry/agents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardUrl }), signal: AbortSignal.timeout(7000) }));
       setCardUrl(''); await loadAgents();
     } catch (e) { setRegistryError(e instanceof Error ? e.message : 'Kayıt yapılamadı'); }
     finally { setRegistryBusy(false); }
@@ -100,7 +102,7 @@ function App() {
       <form onSubmit={submit}>
         <label htmlFor="text">İşlenecek metin</label><textarea id="text" required maxLength={8000} rows={7} value={text} disabled={locked} onChange={e => setText(e.target.value)}/>
         <small>{text.length} / 8000</small>
-        <fieldset disabled={locked}><legend>Uzmanlıklar</legend>{(['language','keywords','summary'] as Skill[]).map(skill => <label className="check" key={skill}><input type="checkbox" checked={skills.includes(skill)} onChange={e => setSkills(current => e.target.checked ? [...current, skill] : current.filter(item => item !== skill))}/>{labels[skill]} {skill === 'summary' && <span className="badge">Örnek çıktı</span>}</label>)}</fieldset>
+        <fieldset disabled={locked}><legend>Uzmanlıklar</legend>{allSkills.map(skill => <label className="check" key={skill}><input type="checkbox" checked={skills.includes(skill)} onChange={e => setSkills(current => e.target.checked ? [...current, skill] : current.filter(item => item !== skill))}/>{labels[skill]}</label>)}</fieldset>
         <button disabled={locked || !skills.length || !text.trim()}>{busy ? 'Gönderiliyor…' : 'Görevi başlat →'}</button>
         {job && job.status !== 'running' && <button className="secondary" type="button" onClick={() => { stream.current?.abort(); pending.current = null; setJob(null); sessionStorage.removeItem('ifa-job'); setConnection('Henüz görev yok'); }}>Yeni görev hazırla</button>}
       </form>
@@ -117,7 +119,11 @@ function App() {
           {child.output && <><span className="badge">{child.output.mode === 'fixture' ? 'Örnek çıktı · gerçek analiz değil' : child.output.mode === 'deterministic' ? 'Kural tabanlı sonuç' : 'Model çıktısı'}</span>
             {child.output.output.language && <p className="answer">{{ tr: 'Türkçe', en: 'İngilizce', und: 'Dil belirlenemedi' }[child.output.output.language] ?? child.output.output.language}</p>}
             {child.output.output.keywords && <p className="answer">{child.output.output.keywords.join(' · ') || 'Anahtar kelime bulunamadı.'}</p>}
-            {child.output.output.summary && <p className="answer">{child.output.output.summary}</p>}</>}
+            {child.output.output.words !== undefined && <p className="answer">
+              {child.output.output.words} kelime · {child.output.output.sentences} cümle · {child.output.output.characters} karakter (boşluklar dahil)
+            </p>}
+            {child.output.output.summary && <p className="answer">{child.output.output.summary}</p>}
+            {child.output.output.model && <ModelDecision {...child.output.output} />}</>}
           {child.selectionReason && <details><summary>Bu uzman neden seçildi?</summary><p>{child.selectionReason}</p></details>}
         </article>)}
       </>}
@@ -126,8 +132,11 @@ function App() {
       <p className="note">Kayıtlı olmak, şu anda erişilebilir olmak anlamına gelmez. Liste otomatik sorgulanmaz.</p>
       {registryError && <p role="alert" className="error">{registryError}</p>}
       <div className="agents">{agents.map(agent => <article className="result" key={agent.id}><h3>{agent.name}</h3><p>{agent.profiles.join(' · ')}</p></article>)}{!agents.length && <p>{registryBusy ? 'Dizin yükleniyor…' : 'Henüz listelenen uzman yok. Kart adresiyle kayıt ekleyebilirsiniz.'}</p>}</div>
-      <form className="registration" onSubmit={register}><label htmlFor="card">Agent Card adresi</label><div><input id="card" type="url" required placeholder="http://language:4000/.well-known/agent-card.json" value={cardUrl} onChange={e => setCardUrl(e.target.value)}/><button disabled={registryBusy}>Kaydet / güncelle</button></div></form>
-      <small>Docker’da servis adını (language, keywords, summary); yerel çalışmada 127.0.0.1 ve uzmanın portunu kullanın.</small>
+      <button type="button" disabled={registryBusy} onClick={() => void register(
+        allSkills.map(name => `http://${name}:4000/.well-known/agent-card.json`)
+      )}>Docker uzmanlarını kaydet</button>
+      <form className="registration" onSubmit={event => { event.preventDefault(); void register([cardUrl]); }}><label htmlFor="card">Agent Card adresi</label><div><input id="card" type="url" required placeholder="http://language:4000/.well-known/agent-card.json" value={cardUrl} onChange={e => setCardUrl(e.target.value)}/><button disabled={registryBusy}>Kaydet / güncelle</button></div></form>
+      <small>Docker’da servis adını (language, keywords, summary, statistics); yerel çalışmada 127.0.0.1 ve uzmanın portunu kullanın.</small>
     </section><footer>Yerel geliştirme demosu · A2A + SSE · SQLite</footer>
   </main>;
 }

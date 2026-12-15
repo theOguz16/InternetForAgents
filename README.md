@@ -1,42 +1,49 @@
 # Internet for Agents
 
-**Bağımsız geliştirilen agent’ları keşfetme ve birlikte çalıştırma platformu.**
+Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildiğini bildirir. Personal Agent, görev için uygun uzmanları bulur ve onlarla doğrudan konuşur.
 
-Geliştirici agent’ını kendi ortamında çalıştırır ve beceri tanımıyla kaydeder. Platform uyumlu sağlayıcıları bulur, görevleri A2A üzerinden doğrudan iletir, ilerleme ve sonuçları birleştirir. Yeni agent için platform ekibinin özel entegrasyon yazması hedeflenmez.
+## Yerel LLM demosu
 
-## Güncel hedef — S1.0
+Ollama açıkken ilk kurulumda ve modelleri değiştirdiğinde `npm run benchmark:summary` çalıştır. Bu komut kurulu dört aday arasından kullanılabilenleri üç kısa Türkçe metinle ölçer ve sonuçları `.data/summary-models.json` içine kaydeder. Model indirmez.
 
-15 Ekim 2026: [Aşama 1 tasarım tabanı](docs/stage-1/README.md) sabitlendi. Kontrollü ekip platformu Teslim A; dinamik LLM planlama ve açık internete dağıtım sonraki seviyelerdir. İlk ürün demosu basit Python fonksiyonu üretme → review/test üretimi → izole test çalıştırma. Uzman agent’ları takım arkadaşları geliştirecek.
+`npm run demo:llm` ile [arayüzü aç](http://127.0.0.1:4002). Uzmanlar otomatik kaydolur. Docker demosuyla aynı portları kullandığından ikisini ayrı çalıştır. Ctrl+C ile durdur.
 
-**Hedef tasarım henüz bütünüyle uygulanmadı.** Mevcut kod üç metin becerisine bağlıdır. Generic kayıt/manifest, sahiplik, workflow motoru ve runner sonraki işlerdir.
+Summary Agent, özet talimatını 4300 portundaki Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Diğer üç uzman kural tabanlıdır.
 
-## Şu an çalışanlar
+Summary Agent için `services/summary/.env` dosyasında `SUMMARY_MODEL=llama3.2:3b` ayarlayıp demoyu yeniden başlatabilirsin. Bu tercih Gateway varsayılanından önce gelir. Ölçümde başarılı olmayan modeller reddedilir. Boş bırakırsan Gateway varsayılanı kullanılır. Özet sonucunda seçim gerekçesi, test karşılaştırması ve isteğin kuyruk ve işlem süreleri görünür.
 
-Node.js 24 + Express + TypeScript; Registry/Personal/uzmanlarda SQLite; A2A 1.0 JSONRPC + SSE; React/Vite demo; Docker Compose. Dil ve anahtar kelime agent’ları deterministik, özet fixture’dır. Altı otomatik test ve 15 Ekim Docker/tarayıcı smoke testi geçti. Bunlar üretim güvenliği veya model kalitesi kanıtı değildir.
+Gateway otomatik seçimde önce teknik başarı oranı en yüksek modelleri alır. Eşitlikte varsayılan `balanced` ayarı anahtar kelime kapsaması ile göreli hızın (en kısa ortalama süre / modelin ortalama süresi) ortalamasını kullanır. İlk yükleme süresi ölçüme dahildir. Kelime kapsaması anlam doğruluğunu garanti etmez.
 
-```sh
-docker compose --profile integration up --build
+- `MODEL_PRIORITY=fast npm run demo:llm` hız önceliği verir.
+- `MODEL_PRIORITY=quality npm run demo:llm` kelime kapsamasına öncelik verir.
+- `MODEL_NAME=qwen3-vl:4b-instruct npm run demo:llm` ölçümde başarılı olan bu modeli sabitler.
+
+## İlk çalıştırma
+
+Docker Compose açıkken proje kökünde `npm run demo` çalıştır. [Arayüzü aç](http://localhost:4002). Durdurmak için terminalde Ctrl+C kullan.
+
+İlk açılışta **Docker uzmanlarını kaydet** düğmesine bas. Hazır metinle **Görevi başlat** düğmesine tıkla. Tek tek kayıt için örnek dil kartı aşağıda.
+
+```text
+http://language:4000/.well-known/agent-card.json
 ```
 
-Demo: http://localhost:4002. Uzmanları arayüzden kaydetmek için [çalıştırma rehberi](docs/development/demo-ui.md). Eski seyahat prototipi kökte korunur; `npm start` o prototipi açar. Yeni sistem komutları ve sınırları [yerel geliştirme rehberinde](docs/development/local.md).
+“Bugün hava çok güzel ve dışarıda yürüyüş yapmak istiyorum.” yaz. Sadece dil tespitini seç ve görevi başlat. [Diğer uzmanları kaydetme ve demo adımları](docs/development/demo-ui.md).
 
-## Tasarım kaynakları
+## Ders 1 — Bir metnin yolculuğu
 
-- [Amaç ve tamamlanma kriterleri](docs/stage-1/01-product.md)
-- [Mimari, workflow ve context](docs/stage-1/03-architecture.md)
-- [Güvenlik / tehdit modeli](docs/stage-1/04-security.md)
-- [Geliştirici yetenek sözleşmesi](docs/stage-1/05-capability-contract.md)
-- [Kod/review/test demo profilleri](docs/stage-1/06-code-demo.md)
-- [UI/UX](docs/stage-1/07-ux.md)
-- [KPI ve deney protokolü](docs/stage-1/08-evaluation.md)
-- [Task listesi ve aşamalar](docs/stage-1/09-delivery.md)
-- [Tüm belgeler](docs/README.md)
-- [Docker doğrulama raporu](docs/development/docker-demo-results.md)
+1. [Web arayüzü](web/src/main.tsx) metni ve seçtiğin beceriyi Personal Agent’a gönderir.
+2. [Personal router](services/personal/router.ts) yeni bir iş açar. Her beceri için bir alt görev oluşturur.
+3. [Orchestrator](services/personal/orchestrator.ts) uygun uzmanı [Registry](services/registry/router.ts) üzerinden bulur. Registry uzmanların adreslerini tutar.
+4. Personal Agent metni doğrudan [dil uzmanına](services/language/handler.ts) A2A protokolüyle gönderir. [Dil algoritması](services/language/detect.ts) metni değerlendirir.
+5. Personal Agent ilerlemeyi ve sonucu arayüze iletir. SSE sayesinde tarayıcı, sayfayı yenilemeden güncellemeleri alır.
 
-Çalışma dalı: `develop`. 'Kayıtlı', 'doğrudan çağrılabilir' ve 'bir workflow ile uyumlu' farklı özelliklerdir. Yeni beceriyi kaydetmek, anlamını otomatik öğrenip her akışta kullanabilmek anlamına gelmez.
+İkinci denemede [anahtar kelime uzmanını](services/keywords/handler.ts) da kaydet ve iki beceriyi birlikte seç. Aynı işin içinde iki alt görev göreceksin. Özet uzmanı, cümleler arasında ortak sözcükleri sayarak metinden tek bir cümle seçer. Eşitlikte ilkini kullanır.
 
-## Ekip geliştirme
+[Metin istatistikleri uzmanı](services/statistics/handler.ts) kelimeleri, harf veya rakam içeren cümleleri ve boşluklar dahil görünen karakterleri sayar. Docker kartı `http://statistics:4000/.well-known/agent-card.json`, yerel portu 4104. Eski kurulumda uzmanları tekrar kaydet.
 
-[Çalışma anlaşması ve review](docs/team/working-agreement.md) · [Kurulum](docs/team/local-setup.md) · [67 görev](docs/team/tasks/README.md) · [Manifest/Registry ilk artım](docs/development/generic-registry.md). Yeni genel kayıt yalnız yerel geliştirme kapsamındadır; ownership ve genel dispatch sonraki işlerdir.
+## İsteğe bağlı gelecek çalışmalar
 
-[Kod/review/test ortak kontrat paketi](packages/code-demo-contracts/README.md) ve [kabul kanıtları](docs/development/code-demo-contracts.md): şemalar ve FunctionSpec semantiği hazır; agent/runner entegrasyonu ayrı işlerdir.
+Ders projesi bu altı servis ve metin analiziyle sınırlı. Daha geniş plandaki hedef, bağımsız agent’larla Python fonksiyonu üretmek, kodu incelemek, test üretmek ve testleri izole ortamda çalıştırmak. [Görev sırası](docs/team/tasks/README.md) ve [tasarım belgeleri](docs/README.md) geliştirme sırasında başvuru içindir.
+
+Yerel geliştirme için [Node.js 24 kurulum rehberi](docs/team/local-setup.md). Eski seyahat prototipi [legacy/travel](legacy/travel) altında. `npm start` ve `npm run train` bu prototipe aittir.

@@ -20,6 +20,19 @@ test('Kelimeler: sıklık, stop words, unicode, URL ve sınırlar', () => {
   assert.equal(extractKeywords('aa bb cc dd ee ff gg hh jj kk ll mm').length, 10);
 });
 
+test('Özet: ortak sözcükler ve uzun Unicode cümle sınırı', () => {
+  const { summarize } = require('../dist/services/summary/handler.js');
+  assert.equal(summarize('Bugün hava güzel. Robot sensör kullanır. Sensör ölçüm yapar. Robot çalışır.'), 'Robot sensör kullanır.');
+  assert.equal(summarize('🌍'.repeat(2100)), '🌍'.repeat(1999) + '…');
+});
+
+test('İstatistik: birleşik karakterler, boşluklar ve noktalama', async () => {
+  const { handler } = require('../dist/services/statistics/handler.js');
+  const count = async text => (await handler.execute({ text })).output;
+  assert.deepEqual(await count('İyi! Aile 👨‍👩‍👧.'), { words: 2, sentences: 2, characters: 12 });
+  assert.deepEqual(await count('...'), { words: 0, sentences: 0, characters: 3 });
+});
+
 async function serve(t, setup) {
   const app = express(); app.use(express.json({ limit: '64kb' }));
   const server = app.listen(0, '127.0.0.1');
@@ -34,7 +47,7 @@ async function post(url, body, headers = {}) {
 }
 test('HTTP: kayıt → keşif → paralel A2A → kullanıcı SSE, idempotency ve kısmi başarı', { timeout: 20000 }, async t => {
   const origins = new Set();
-  for (const role of ['language', 'keywords', 'summary']) {
+  for (const role of ['language', 'keywords', 'summary', 'statistics']) {
     const { handler } = require(`../dist/services/${role}/handler.js`);
     origins.add(await serve(t, (app, base) => mountSpecialist(app, role, base, handler)));
   }
@@ -42,7 +55,7 @@ test('HTTP: kayıt → keşif → paralel A2A → kullanıcı SSE, idempotency v
   for (const origin of origins) assert.equal((await post(`${registry}/v1/agents`, { cardUrl: `${origin}/.well-known/agent-card.json` })).status, 201);
   assert.equal((await post(`${registry}/v1/agents`, { cardUrl: 'http://example.com/.well-known/agent-card.json' })).status, 422);
   const personal = await serve(t, app => app.use('/v1', personalRouter(registry, origins)));
-  const body = { text: 'Merhaba dünya robot robot ve sensör', skills: ['language', 'keywords', 'summary'] };
+  const body = { text: 'Merhaba dünya robot robot ve sensör', skills: ['language', 'keywords', 'summary', 'statistics'] };
   const created = await post(`${personal}/v1/jobs`, body, { 'Idempotency-Key': 'first' });
   assert.equal(created.status, 202);
   const job = await created.json();
@@ -53,7 +66,9 @@ test('HTTP: kayıt → keşif → paralel A2A → kullanıcı SSE, idempotency v
   assert.equal(final.status, 'completed', JSON.stringify(final));
   assert.equal(final.children.find(c => c.skill === 'language').output.output.language, 'tr');
   assert.equal(final.children.find(c => c.skill === 'keywords').output.output.keywords[0], 'robot');
-  assert.equal(final.children.find(c => c.skill === 'summary').output.mode, 'fixture');
+  assert.equal(final.children.find(c => c.skill === 'summary').output.output.summary, body.text);
+  assert.deepEqual(final.children.find(c => c.skill === 'statistics').output.output,
+    { words: 6, sentences: 1, characters: body.text.length });
   const repeated = await post(`${personal}/v1/jobs`, body, { 'Idempotency-Key': 'first' });
   assert.equal(repeated.status, 200); assert.equal((await repeated.json()).id, job.id);
   assert.equal((await post(`${personal}/v1/jobs`, { ...body, text: 'different' }, { 'Idempotency-Key': 'first' })).status, 409);
