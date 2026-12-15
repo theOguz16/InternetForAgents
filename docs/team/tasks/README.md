@@ -12,9 +12,13 @@ Geliştirici, platformda keşfettiği agentları bir iş akışında birleştiri
 
 **Sonraki aşama** — Yayımlanan kompozisyonu Registry’ye bir servis olarak kaydet. Başka bir iş akışında tek adım olarak kullanılabilsin.
 
-## Derslerden sonraki ilk geliştirme
+## Yerel demo için geliştirme sırası
 
-- [ ] Summary Agent’a B08 model servisi üzerinden yerel Ollama desteği ekle. Cihaza uygun küçük bir model seç. Mevcut kural tabanlı modu koru. Girdi ve çıktı şemalarını değiştirmeden Agent Card açıklamasını ve sonuç modunu etkin yönteme göre güncelle. Aynı metni iki modda dene ve model erişilemediğinde diğer uzmanların sonuçlarının korunduğunu doğrula.
+- [x] Summary Agent’ı Model Gateway üzerinden Ollama’ya bağla ve seçim ölçümlerini göster.
+- [x] Manifestteki yetenekleri Registry’de filtrele ve [makale analizi tanımını](../../../examples/workflows/article-analysis.json) doğrula.
+- [ ] Akıştaki yetenekleri çalışan uzmanlara eşle. İlk olarak Türkçe metinde özet ve anahtar kelime adımlarını paralel çalıştır. Çeviri uzmanını ekleyince İngilizce metinde iki adımın da çeviriyi beklediğini test et.
+- [ ] Model erişilemezken diğer uzmanların sonucunu koru ve kısmi başarıyı doğrula.
+- [ ] Akışı kaydet, API anahtarını servis ve görev erişimiyle sınırla, bağımsız istemciyi bağla.
 
 ## Gelecek fikir — Platform SDK’sı
 
@@ -28,12 +32,22 @@ D02 ve D03 iş akışlarını tasarlarken aynı alan adı ve veri tipinin aynı 
 
 13 Aralık 2026 itibarıyla kalan geliştirme işlerini Oğuzhan (@theOguz16) üstleniyor. Görev dosyalarındaki eski atama notları tarihsel. GitHub atamaları ayrıca yönetiliyor. Bağımsız katılımcı gerektiren B09 ve H08 için gerçek katılımcılar hâlâ gerekli.
 
-1. Önce mevcut PR’ları incele. D01 (#78) ve E01 (#79) temelinde D02 (#80), B01 (#81) ve C01 (#83) değişikliklerini kabul kriterleriyle karşılaştır. B03 ve B05 için önceki birleşmeleri açık issue’larla karşılaştır.
-2. D01 kabulünden sonra D04, ardından B05 de doğrulanınca B06 üzerinde çalış. E01 ve diğer önkoşullar tamamlandığında B10 ile doğrudan çağrıyı doğrula.
-3. Kod demosu için F02–F04 uzmanlarını sırayla geliştir. C03 ve C05 üzerinden D03’ü, E06 üzerinden E07’yi tamamla. F05 ile akışı birleştir ve runner sınırlarını E08 ile doğrula.
-4. G02’den başlayarak arayüzü aşağıdaki bağımlılıklara göre bağla. Ölçümlerde H06 (#82) ve H02 (#84) çalışmalarını kontrol et. H02 kabulünde E10 bağımlılığını doğrula.
+### 15 Aralık 2026 PR incelemesi
 
-Bu sıra ilk çalışan demo için öncelikleri gösterir. Tüm teslim koşulları aşağıdaki görevlerde geçerlidir. Ek #76 görevi (#77) ortak geliştirme kurallarını kapsıyor.
+Yerel demo dalında #81 (5994aa7e) kayıt ve filtreleme kodunu, #80 (5fd9a98b) içinden yalnız D02 tanım ve doğrulama kodunu aldık. [Workflow sözleşmesi](../../development/workflow-definition.md) yürütme ve yayımlama adımlarını kapsamaz.
+
+| PR | Ders demosu için karar |
+|---|---|
+| #77 | Ortak asistan kurallarını ekip kararı olarak ayrı tut. |
+| #78 | Personal katman ayrımı mevcut yönlendirici ve görev yürütücüsüyle çakışıyor. D03 için gereken parçaları ayrı değerlendir. |
+| #79 | Oturum ve görev sahipliği kodu #78 ile örtüşüyor. Harici istemcinin servis anahtarı ihtiyacını ayrıca ele al. |
+| #82 | Python kod üretim ölçümlerini makale demosu dışında tut. |
+| #83 | Registry sahipliği ve askıya alma işlemlerini çok kullanıcılı sürüme bırak. #79 ve #81 ile ortak commit’leri var. |
+| #84 | İzleme kodu #79 ile örtüşüyor. Başarısız GitGuardian kontrolünü çözmeden birleştirme. |
+
+## Geniş kapsamlı S1.0 görev kataloğu
+
+Aşağıdaki liste orijinal planı korur. Ders demosu için yukarıdaki sırayı izle.
 
 | Task | Yerel ayrıntı | GitHub | Bağımlılıklar |
 | --- | --- | --- | --- |
