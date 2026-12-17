@@ -11,16 +11,20 @@ Bu sunumda katmanları sorumluluklarına göre ayırıyoruz. Her servis kendi ko
 | 2 · Service Component | Registry erişimi denetler, uzman özetleme talimatını oluşturur, Gateway modeli seçer. | [Registry kuralları](../../apps/registry/application/registry.ts), [Özetleme](../../agents/summary/local.ts), [Gateway](../../apps/model-gateway/application/gateway.ts) |
 | 1 · Operational Systems | SQLite kayıtları saklar. Ollama modeli çalıştırır. | [SQLite bağlantısı](../../apps/registry/infrastructure/store.ts), [Ollama bağlantısı](../../apps/model-gateway/ollama.ts) |
 
-## Sunumda bir isteği takip et
+## 28 Aralık ders demosu
 
-`npm run demo:llm` ile [yerel demoyu](http://127.0.0.1:4002) aç. İlk kurulum için [README](../../README.md) içindeki model ölçümü adımını tamamla.
+Önce [kurulumu](../../README.md) tamamla. Ollama açıkken `npm run demo:school` çalıştır. İkinci terminalde `npm run check:school` çalıştır. Prova, çalışan Registry ve agentları kullanır. Personal API için geçici bir bellek içi hesap oluşturur. Hesabına akış eklemez.
 
-1. Makale analizi akışını kaydet, yayımla ve İngilizce bir metinle çalıştır. Tarayıcının ağ sekmesinde çalıştırma isteğini ve SSE bağlantısını göster.
-2. [WSDL](http://127.0.0.1:4001/v1/soap?wsdl) içinde `DiscoverAgents` işlemini bul. Personal bu işlemle özetleme sağlayıcısını arar. Registry kendi SQLite kaydını okur. Metin seçilen uzmana A2A ile gider.
-3. Özetleme uzmanı `Generate` çağrısıyla Model Gateway'e ulaşır. Gateway kuyruğu ve modeli yönetir, Ollama HTTP API’sini çağırır. Model adını ve süreleri sonuçta göster.
-4. İstatistik adımını tek başına çalıştır. Bu uzman yerel algoritma kullandığı için Model Gateway'e gitmez.
+1. **Node.js API ve altı katman** — [Arayüzde](http://127.0.0.1:4002) Akışlarım → Şablonlar → Wikipedia araştırması seç. Başlığı kaydet, yayımla ve girdi olarak `Nikola Tesla` ile çalıştır. Tarayıcının ağ sekmesinde Node.js API’ye giden POST isteğini ve SSE bağlantısını göster. Yukarıdaki tabloda isteğin geçtiği sorumlulukları anlat.
+2. **SOAP** — [WSDL](http://127.0.0.1:4001/v1/soap?wsdl) içinde DiscoverAgents işlemini göster. [Personal](../../apps/personal-agent/integration/discovery.ts) bu işlemle her adım için uygun sağlayıcıları bulur. A2A seçilen agenta görevi taşır.
+3. **Hazır API** — [Wikipedia agentı](../../agents/wikipedia/handler.ts) Türkçe MediaWiki API’sinden madde girişini alır. Sonuçtaki kaynak bağlantısını aç. Aynı metnin özet ve anahtar kelime adımlarına paralel dağıtıldığını göster.
+4. **gRPC** — [Özetleme agentı](../../agents/summary/local.ts) ortak [model istemcisi](../../packages/shared/model-client.ts) üzerinden [Generate](../../apps/model-gateway/gateway.proto) çağrısını yapar. Prova tablosunda model adını göster. Anahtar kelime adımında yerel algoritma çalışır.
 
-Sunucular arasındaki trafiği göstermek için `npm run test:services` çıktısındaki SOAP ve gRPC testlerini aç. Tarayıcı yalnızca kendi isteklerini gösterir.
+Tarayıcı servisler arasındaki trafiği göstermez. WSDL ve proto sözleşmeyi tanımlar. Gerçek protokol çağrılarının ayrı testlerini `node --test tests/protocols.test.cjs` ile göster.
+
+## Bağlantı kesilirse
+
+İnternet kesilirse Makale analizi şablonuna hazır bir İngilizce paragraf ver. Bu yolda yerel Ollama çalışmalı. Model de erişilemiyorsa İndirim hesapla adımında 25000 kuruş ve yüzde 20 ile 20000 kuruş sonucunu göster. Bu son senaryo gRPC veya harici API çağırmaz. Canlı gösterilemeyen isterler için önceden kaydedilmiş prova çıktısını ve ilgili kodu kullan.
 
 ## Kod üzerinde sorumluluk ayrımı
 

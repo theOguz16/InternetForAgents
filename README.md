@@ -6,6 +6,8 @@ Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildi�
 
 Node.js 24 ile kökte `npm ci` çalıştır. Ollama açıkken ilk kurulumda `npm run benchmark:summary`, ardından `npm run demo:school` çalıştır. [Yerel arayüz](http://127.0.0.1:4002) hazır olduğunda Wikipedia araştırması şablonunu veya İndirim hesapla adımını seç. Bu komut indirim agentını da başlatır ve kaydeder.
 
+Demo açıkken ikinci terminalde `npm run check:school` ile canlı [sunum provasını](docs/development/soa-layers.md) çalıştır. İnternet ve yerel model gerekir.
+
 - `apps/` içindeki [Personal](apps/personal-agent/server.ts), [Registry](apps/registry/server.ts) ve [Model Gateway](apps/model-gateway/server.ts) kendi giriş noktalarına sahip. [Web](apps/web) arayüzünü Personal sunar.
 - `agents/` uzmanların kodunu içerir. Yerleşik uzmanlar [ortak sunucu](agents/server.ts) üzerinden, SDK örnekleri kendi server.mjs dosyalarıyla başlar.
 - `packages/` altında ortak kod, manifest denetimi ve SDK’lar bulunur. `schemas/` iletişim şemalarını, `contracts/manifests/` üretilen örnekleri içerir.
