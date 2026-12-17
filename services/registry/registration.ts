@@ -1,32 +1,12 @@
 import { type Manifest } from "../capabilities/manifest.js";
-import { CardValidationError, type RegistryCard } from "../capabilities/agent-card.js";
-import { profiles } from "../shared/contracts.js";
-
-// Eski metin profilleri yalnızca manifestsiz legacy kayıt yoluna izole edilir;
-// manifest kaydı ve keşif filtrelemesi bu sabit listeye bağlı değildir.
-const LEGACY_TEXT_PROFILES: ReadonlySet<string> = new Set(Object.values(profiles));
-
-export interface LegacyRegistrationRequest {
-  readonly kind: "legacy";
-  readonly cardUrl: URL;
-}
-
+import { type RegistryCard } from "../capabilities/agent-card.js";
 export interface ManifestRegistrationRequest {
   readonly kind: "manifest";
   readonly cardUrl: URL;
   readonly manifestUrl: URL;
 }
 
-export type RegistrationRequest = LegacyRegistrationRequest | ManifestRegistrationRequest;
-
-export interface LegacyAgentRegistration {
-  readonly kind: "legacy";
-  readonly cardUrl: string;
-  readonly name: string;
-  readonly endpoint: string;
-  readonly profiles: string[];
-  readonly registeredAt: string;
-}
+export type RegistrationRequest = ManifestRegistrationRequest;
 
 export interface ManifestAgentRegistration {
   readonly kind: "manifest";
@@ -39,7 +19,7 @@ export interface ManifestAgentRegistration {
   readonly manifest: Manifest;
 }
 
-export type AgentRegistration = LegacyAgentRegistration | ManifestAgentRegistration;
+export type AgentRegistration = ManifestAgentRegistration;
 
 export interface BaseAgentEntry {
   id: string;
@@ -50,19 +30,13 @@ export interface BaseAgentEntry {
   registeredAt: string;
 }
 
-export interface LegacyAgentEntry extends BaseAgentEntry {
-  manifestUrl?: never;
-  manifest?: never;
-  capabilityDigests?: never;
-}
-
 export interface ManifestAgentEntry extends BaseAgentEntry {
   manifestUrl: string;
   manifest: Manifest;
   capabilityDigests: Record<string, string>;
 }
 
-export type Entry = LegacyAgentEntry | ManifestAgentEntry;
+export type Entry = ManifestAgentEntry;
 
 export class RegistrationRequestError extends Error {
   constructor(readonly status: 400 | 422, readonly code: string) {
@@ -78,10 +52,6 @@ export function isManifestEntry(entry: Entry): entry is ManifestAgentEntry {
   return entry.manifest !== undefined;
 }
 
-/**
- * Gelen kayıt gövdesini ağ isteği yapmadan önce legacy veya manifest DTO'suna ayırır.
- * Böylece izin dışı origin/path kombinasyonları dış ağa çıkmadan reddedilir.
- */
 export function parseRegistrationRequest(body: unknown, allowedOrigins: Set<string>): RegistrationRequest {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new RegistrationRequestError(400, "invalid_registration");
@@ -107,7 +77,7 @@ export function parseRegistrationRequest(body: unknown, allowedOrigins: Set<stri
     throw new RegistrationRequestError(422, "card_url_not_allowed");
   }
   if (record.manifestUrl === undefined) {
-    return { kind: "legacy", cardUrl };
+    return { kind: "manifest", cardUrl, manifestUrl: new URL("/ifa/capabilities.json", cardUrl) };
   }
   // Mevcut HTTP kontratıyla uyum için string olmayan veya geçersiz manifestUrl 422 döner.
   if (typeof record.manifestUrl !== "string") {
@@ -130,25 +100,6 @@ export function parseRegistrationRequest(body: unknown, allowedOrigins: Set<stri
     throw new RegistrationRequestError(422, "card_validation_failed");
   }
   return { kind: "manifest", cardUrl, manifestUrl };
-}
-
-/**
- * Manifestsiz kayıt yalnızca eski metin profillerinin kesişimini kabul eder;
- * tanınmayan skill'ler manifestsiz genel keşfe açılmaz.
- */
-export function createLegacyRegistration(card: RegistryCard, cardUrl: URL, registeredAt: string): LegacyAgentRegistration {
-  const supported = card.skillIds.filter(id => LEGACY_TEXT_PROFILES.has(id));
-  if (!supported.length) {
-    throw new CardValidationError("no_supported_skill", "/card/skills");
-  }
-  return {
-    kind: "legacy",
-    cardUrl: cardUrl.href,
-    name: card.name,
-    endpoint: card.endpoint,
-    profiles: supported,
-    registeredAt,
-  };
 }
 
 /**
@@ -175,13 +126,9 @@ export function createManifestRegistration(
   };
 }
 
-/**
- * Keşif filtrelemesi sabit profil listesine bağlı değildir: manifest kaydında
- * doğrudan manifest capability kimliği, legacy kayıtta kayıt anındaki profil listesi aranır.
- */
 export function matchesProfileFilter(entry: Entry, profile: string): boolean {
   if (isManifestEntry(entry)) {
     return entry.manifest.capabilities.some(cap => cap.id === profile);
   }
-  return entry.profiles.includes(profile);
+  return false;
 }

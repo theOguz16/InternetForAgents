@@ -144,3 +144,54 @@ test('DAG: geçersiz graf çalışmaz ve fazla büyük çıktı tüketiciye geç
   assert.equal(results.get('a').state,'failed');
   assert.equal(results.get('b').state,'skipped');
 });
+
+test('API çıktısı yalnız adımın ilan ettiği alanlardan seçilir',()=>{
+  const def=wf([step('a',{x:fromInput},{exports:['/secret']})]);
+  assert.ok(codes(parseWorkflow(def)).includes('unknown_source_field'));
+  def.steps[0].exports=['/out'];
+  assert.equal(parseWorkflow(def).ok,true);
+});
+
+test('İsteğe bağlı alt adımın hatası yalnızca kendi çıktısını kaldırır', async ()=>{
+  const {preparePublished,workflowStatus}=require('../dist/services/personal/application/published.js');
+  const flow=structuredClone(require('../examples/workflows/article-analysis.json'));
+  const [translate,summary,keywords]=flow.steps;
+  keywords.required=false;
+  const wrap=(id,outputs)=>({...flow,steps:[{...translate,id,capability:{id:'workflow/'+id,version:'1.0.0'},outputs,exports:outputs}]});
+  const inner=wrap('inner',['/summary','/keywords']);
+  const outer=wrap('outer',['/summary','/keywords']);
+  const lookup=id=>({definition_json:JSON.stringify(id==='outer'?inner:flow)});
+  const run=async c=>{
+    if(c.skill==='keywords'){c.state='failed';return}
+    c.state='completed';
+    c.output={mode:'fixture',output:{text:'test',summary:'özet'}};
+  };
+  const plan=preparePublished(outer,lookup);
+  await plan.start('test',run);
+  assert.equal(workflowStatus(plan.children),'completed');
+  assert.deepEqual({...plan.children[0].output.output},{summary:'özet'});
+  keywords.required=true;
+  const mandatory=preparePublished(outer,lookup);
+  await mandatory.start('test',run);
+  assert.equal(workflowStatus(mandatory.children),'failed');
+  summary.required=false;
+  outer.steps.push({...summary,id:'consumer',required:true,input:{text:{source:'step',step:'outer',pointer:'/summary'}}});
+  assert.equal(preparePublished(outer,lookup),undefined);
+  assert.equal(workflowStatus([{required:false,state:'failed'}]),'failed');
+  assert.equal(workflowStatus([{required:false,state:'failed'},{required:false,state:'completed'}]),'completed');
+  assert.equal(workflowStatus([{required:true,state:'unknown'},{required:false,state:'completed'}]),'unknown');
+});
+
+test('Service parameter names, references and output aliases are validated',()=>{
+  const def=structuredClone(require('../examples/workflows/wikipedia.json'));
+  def.parameters=[{name:'topic',type:'string',required:true}];
+  assert.equal(parseWorkflow(def).ok,false);
+  def.steps[0].input={topic:{source:'input',pointer:'/topic'}};
+  assert.equal(parseWorkflow(def).ok,true);
+  def.steps[0].aliases={'/title':'source'};
+  assert.equal(parseWorkflow(def).ok,false);
+  def.steps[0].aliases={'/title':'headline'};
+  assert.equal(parseWorkflow(def).ok,true);
+  def.parameters.push(def.parameters[0]);
+  assert.equal(parseWorkflow(def).ok,false);
+});

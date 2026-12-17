@@ -6,12 +6,13 @@ import { createHash } from "node:crypto";
 export type JsonSchema = Record<string, unknown>;
 export interface Capability {
   id: string; version: string; skillId: string; title: string; description: string;
-  executionMode: "fixture" | "deterministic" | "model";
+  executionMode: "fixture" | "deterministic" | "model" | "external" | "hybrid";
   sideEffects: "none";
   inputSchema: JsonSchema; outputSchema: JsonSchema;
   examples: { input: unknown; output: unknown }[];
 }
 export interface Manifest { manifestVersion: "ifa-manifest.v1"; capabilities: Capability[] }
+//Capabilities, birden fazla beceri içerebilir ve her beceri, giriş ve çıkış şemaları ile birlikte benzersiz bir kimlik ve sürüm numarası ile tanımlanır.
 export class ManifestError extends Error {
   constructor(readonly code: string, readonly path: string) { super(`${code}: ${path}`); }
 }
@@ -95,7 +96,7 @@ export function validateManifest(value: unknown, skillIds: string[]): Manifest {
     if (!skillIds.includes(cap.skillId) || bindings.has(cap.skillId)) fail("invalid_skill_binding", `${path}/skillId`);
     ids.add(cap.id); bindings.add(cap.skillId);
     // JSON alanının kendisi string olmalı; String(["model"]) gibi dönüşümler hatalı girdiyi gizler.
-    if (typeof cap.executionMode !== "string" || !["fixture", "deterministic", "model"].includes(cap.executionMode) || cap.sideEffects !== "none") fail("unsupported_execution", path);
+    if (typeof cap.executionMode !== "string" || !["fixture", "deterministic", "model", "external", "hybrid"].includes(cap.executionMode) || cap.sideEffects !== "none") fail("unsupported_execution", path);
     inspectSchema(cap.inputSchema, `${path}/inputSchema`); inspectSchema(cap.outputSchema, `${path}/outputSchema`);
     if (!Array.isArray(cap.examples) || cap.examples.length < 1 || cap.examples.length > 10) fail("invalid_examples", path);
     // Untrusted schema'lar global Ajv cache'inde sonsuza kadar tutulmaz.

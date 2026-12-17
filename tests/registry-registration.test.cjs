@@ -6,7 +6,6 @@ const { registryRouter } = require('../dist/services/registry/router.js');
 const { RegistryStore } = require('../dist/services/registry/store.js');
 const {
   parseRegistrationRequest,
-  createLegacyRegistration,
   createManifestRegistration,
   matchesProfileFilter,
   isManifestEntry,
@@ -93,15 +92,15 @@ async function post(url, body) {
   });
 }
 
-test('B01 DTO: istek ayrıştırma, legacy/manifest kurucuları ve profile eşleme', () => {
+test('B01 DTO: istek ayrıştırma, manifest kurucuları ve profile eşleme', () => {
   const origin = 'http://127.0.0.1:4301';
   const allowed = new Set([origin]);
   const cardUrl = `${origin}/.well-known/agent-card.json`;
   const manifestUrl = `${origin}/ifa/capabilities.json`;
 
-  const legacyReq = parseRegistrationRequest({ cardUrl }, allowed);
-  assert.equal(legacyReq.kind, 'legacy');
-  assert.equal(legacyReq.cardUrl.href, cardUrl);
+  const automatic = parseRegistrationRequest({ cardUrl }, allowed);
+  assert.equal(automatic.manifestUrl.href, manifestUrl);
+  assert.equal(automatic.cardUrl.href, cardUrl);
 
   const manifestReq = parseRegistrationRequest({ cardUrl, manifestUrl }, allowed);
   assert.equal(manifestReq.kind, 'manifest');
@@ -126,15 +125,6 @@ test('B01 DTO: istek ayrıştırma, legacy/manifest kurucuları ve profile eşle
   }
 
   const card = { name: 'Demo', skillIds: ['text-language.v1', 'acme-lab/word-counter', 'word-counter', 'json-pretty'], endpoint: `${origin}/a2a` };
-  const legacyReg = createLegacyRegistration(card, new URL(cardUrl), '2026-11-19T00:00:00.000Z');
-  assert.equal(legacyReg.kind, 'legacy');
-  assert.deepEqual(legacyReg.profiles, ['text-language.v1']);
-
-  assert.throws(
-    () => createLegacyRegistration({ ...card, skillIds: ['acme-lab/word-counter'] }, new URL(cardUrl), '2026-11-19T00:00:00.000Z'),
-    err => err instanceof CardValidationError && err.code === 'no_supported_skill' && err.path === '/card/skills',
-  );
-
   const manifest = customManifest();
   const manifestReg = createManifestRegistration(card, new URL(cardUrl), manifest, new URL(manifestUrl), '2026-11-19T00:00:00.000Z');
   assert.equal(manifestReg.kind, 'manifest');
@@ -166,7 +156,7 @@ test('B01 DTO: istek ayrıştırma, legacy/manifest kurucuları ve profile eşle
     registeredAt: '2026-11-19T00:00:00.000Z',
   };
   assert.equal(isManifestEntry(legacyEntry), false);
-  assert.equal(matchesProfileFilter(legacyEntry, 'text-language.v1'), true);
+  assert.equal(matchesProfileFilter(legacyEntry, 'text-language.v1'), false);
   assert.equal(matchesProfileFilter(legacyEntry, 'acme-lab/word-counter'), false);
 
   // Store doğrudan çağrıldığında eksik/geçersiz kayıt DTO'su reddedilir.
@@ -217,7 +207,7 @@ test('B01 HTTP: bilinmeyen namespace capability kaydı ve GET /v1/agents?profile
   assert.deepEqual(await (await fetch(`${registry}/v1/agents/${saved.id}`)).json(), saved);
 });
 
-test('B01 HTTP negatif: manifestsiz legacy-dışı skill reddi, bozuk manifest 422 ve erken URL reddi', async t => {
+test('B01 HTTP negatif: eksik skill reddi, bozuk manifest 422 ve erken URL reddi', async t => {
   const store = new RegistryStore(':memory:');
   t.after(() => store.close());
   let cardFetches = 0;
@@ -240,10 +230,10 @@ test('B01 HTTP negatif: manifestsiz legacy-dışı skill reddi, bozuk manifest 4
   const cardUrl = `${agent}/.well-known/agent-card.json`;
   const manifestUrl = `${agent}/ifa/capabilities.json`;
 
-  // 1) Manifestsiz kayıtta legacy-dışı skill tek başına kabul edilmez.
-  const noLegacy = await post(`${registry}/v1/agents`, { cardUrl });
-  assert.equal(noLegacy.status, 422);
-  assert.deepEqual(await noLegacy.json(), { error: 'no_supported_skill', path: '/card/skills' });
+  // 1) Otomatik bulunan manifestteki her skill kartta bulunmalı.
+  const missingSkill = await post(`${registry}/v1/agents`, { cardUrl });
+  assert.equal(missingSkill.status, 422);
+  assert.deepEqual(await missingSkill.json(), { error: 'invalid_skill_binding', path: '/capabilities/1/skillId' });
   assert.equal(store.list().length, 0);
 
   // 2) String olmayan veya farklı origin manifestUrl ağa çıkmadan 422 card_validation_failed döner.
@@ -274,7 +264,7 @@ test('B01 HTTP negatif: manifestsiz legacy-dışı skill reddi, bozuk manifest 4
   }
 });
 
-test('B01 HTTP: manifest kaydı legacy skill sızdırmaz ve legacy↔manifest yeniden kaydı temizdir', async t => {
+test('B01 HTTP: manifest kaydı legacy skill sızdırmaz ve otomatik manifest yeniden kaydı temizdir', async t => {
   const store = new RegistryStore(':memory:');
   t.after(() => store.close());
   const manifest = customManifest();
@@ -300,19 +290,10 @@ test('B01 HTTP: manifest kaydı legacy skill sızdırmaz ve legacy↔manifest ye
   assert.equal((await (await fetch(`${registry}/v1/agents?profile=text-language.v1`)).json()).agents.length, 0);
   assert.equal((await (await fetch(`${registry}/v1/agents?profile=${encodeURIComponent('acme-lab/word-counter')}`)).json()).agents.length, 1);
 
-  // Aynı cardUrl legacy moda (manifestsiz) yeniden kaydedilince kimlik korunur, manifest alanları temizlenir.
   const second = await post(`${registry}/v1/agents`, { cardUrl });
   assert.equal(second.status, 200);
-  const asLegacy = await second.json();
-  assert.equal(asLegacy.id, asManifest.id);
-  assert.deepEqual(asLegacy.profiles, ['text-language.v1']);
-  assert.equal('manifest' in asLegacy, false);
-  assert.equal('manifestUrl' in asLegacy, false);
-  assert.equal('capabilityDigests' in asLegacy, false);
-  assert.equal((await (await fetch(`${registry}/v1/agents?profile=text-language.v1`)).json()).agents.length, 1);
-  assert.equal((await (await fetch(`${registry}/v1/agents?profile=${encodeURIComponent('acme-lab/word-counter')}`)).json()).agents.length, 0);
+  assert.deepEqual((await second.json()).manifest,manifest);
 
-  // Yeniden manifestli kayda geçilince aynı kimlik korunur ve capability tekrar bulunur.
   const third = await post(`${registry}/v1/agents`, { cardUrl, manifestUrl });
   assert.equal(third.status, 200);
   const restoredManifest = await third.json();

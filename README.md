@@ -2,9 +2,21 @@
 
 Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildiğini bildirir. Personal Agent, görev için uygun uzmanları bulur ve onlarla doğrudan konuşur.
 
-[Kurulum](docs/team/local-setup.md) · [Mimari ve demo](docs/development/demo-ui.md) · [Geliştirme sırası](docs/team/tasks/README.md)
+[Altı katmanlı SOA ve sunum rehberi](docs/development/soa-layers.md) · [Kurulum](docs/team/local-setup.md) · [Mimari ve demo](docs/development/demo-ui.md) · [Geliştirme sırası](docs/team/tasks/README.md)
 
 Node.js 24 ile proje kökünde `npm ci` çalıştır. Ardından aşağıdaki iki moddan birini seç.
+
+## Servis iletişimi
+
+| Bağlantı | Protokol | Görev |
+| --- | --- | --- |
+| Tarayıcı → Personal | REST ve SSE | Akış başlatma ve ilerleme |
+| Personal → Registry | SOAP 1.1 | Kayıt, keşif, ayrıntılar ve görünürlük |
+| Personal → Uzman | A2A JSON-RPC | Görev ve çıktı akışı |
+| Uzman → Model Gateway | gRPC | Model seçimi ve metin üretimi |
+| Model Gateway → Ollama | HTTP | Yerel model çağrısı |
+
+Yerel demoda [Registry WSDL](http://127.0.0.1:4001/v1/soap?wsdl) dört işlemi tanımlar. [Protobuf sözleşmesi](services/model/gateway.proto) tek bir Generate çağrısı tanımlar. gRPC yerel makineyle sınırlıdır ve token kullanır. Önceki Registry REST yolları ve Gateway HTTP arayüzü uyumluluk için korunur. Gateway iki protokol için aynı kuyruğu kullanır.
 
 ## Yerel LLM demosu
 
@@ -12,7 +24,7 @@ Ollama açıkken ilk kurulumda ve modelleri değiştirdiğinde `npm run benchmar
 
 `npm run demo:llm` ile [arayüzü aç](http://127.0.0.1:4002). Uzmanlar otomatik kaydolur. Docker demosuyla aynı portları kullandığından ikisini ayrı çalıştır. Ctrl+C ile durdur.
 
-Summary Agent, özet talimatını 4300 portundaki Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Çeviri ve ikinci dil kontrolü de Gateway kullanır.
+Summary Agent, özet talimatını 4301 portundaki gRPC Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Çeviri ve ikinci dil kontrolü de Gateway kullanır.
 
 Summary Agent için `services/summary/.env` dosyasında `SUMMARY_MODEL=llama3.2:3b` ayarlayıp demoyu yeniden başlatabilirsin. Bu tercih Gateway varsayılanından önce gelir. Ölçümde başarılı olmayan modeller reddedilir. Boş bırakırsan Gateway varsayılanı kullanılır. Özet sonucunda seçim gerekçesi, test karşılaştırması ve isteğin kuyruk ve işlem süreleri görünür.
 
@@ -90,7 +102,9 @@ Eski bir revision ile yazma veya aynı version ile tekrar yayımlama 409 döndü
 
 `POST /v1/workflows/:id/versions/:version/execute` için `Idempotency-Key` ve `{"text":"Students planted trees."}` gönder. Sunucu yeni görev için 202 ve `jobId`, `status`, `eventsUrl` döndürür. Aynı anahtar ve aynı istek mevcut görevi döndürür. Farklı sürüm veya metinle aynı anahtarı kullanırsan 409 alırsın.
 
-[Örnek istemci](examples/execute-workflow.mjs) tek bir SSE bağlantısıyla ilerlemeyi ve son sonucu alır. Polling kullanılmaz. Bağlantı kesilirse aynı eventsUrl son durumu gönderir. Son snapshot içinde her adımın çıktısı `children[].output.output` alanındadır.
+[Örnek istemci](examples/execute-workflow.mjs) tek bir SSE bağlantısıyla ilerlemeyi ve son sonucu alır. Polling kullanılmaz. Bağlantı kesilirse aynı eventsUrl son durumu gönderir. Yeni akışlarda “API sonucuna ekle” ile en az bir alan seçin. Adımlar kendi aralarında tüm tanımlı çıktıları kullanabilir. API anahtarıyla bağlanan istemci son durumda yalnızca seçilen alanları `result[adımId][alan]` altında alır. Akış sahibi editörde tüm adımları inceleyebilir.
+
+Hiçbir adımında `exports` tanımlanmamış eski sürümler tüm adım çıktılarını `children[].output.output` içinde göndermeye devam eder. Alanları sınırlamak için seçimleri yapıp yeni bir sürüm yayımlayın ve istemciyi o sürüme geçirin.
 
 ```sh
 node examples/execute-workflow.mjs "<id>" 1.0.0 "Students planted trees."
@@ -99,6 +113,10 @@ node examples/execute-workflow.mjs "<id>" 1.0.0 "Students planted trees."
 Komuttaki `<id>` yerine taslak oluştururken dönen kimliği yaz. Bu yerel API, `ifa-demo/` altındaki kayıtlı metin uzmanlarının 1.0.0 sözleşmelerini ve tek metin girdisini destekler. Yayımlanan makale JSON’u doğrudan çeviriyle başlar. Hazır demodaki dil kontrolü bu JSON’a dahil değildir.
 
 ## Agent sahipliği ve sağlayıcı seçimi
+
+Personal, dinamik seçimde her agent ve profil için art arda üç kesin başarısızlık sayınca o sağlayıcıyı 60 saniye atlar. Başarı sayacı sıfırlar. Belirsiz sonuçlar sayacı artırmaz. Süre dolunca yalnız bir gerçek görevle yeniden dener. Bu deneme başarıyla bitmezse 60 saniye daha bekler. Arka planda sorgu yapılmaz. Sabit seçimler bu kuralın dışındadır. Sayaçlar aynı Personal sürecindeki kullanıcılar arasında ortaktır ve yeniden başlatmada sıfırlanır.
+
+Dinamik seçimde bağlantı kurulamazsa veya agent A2A üzerinden başarısızlık ya da ret bildirirse Personal aynı profildeki farklı bir sunucuyu bir kez dener. İki deneme aynı süre bütçesini paylaşır. Sabit sağlayıcıda, iptalde veya ilk görevin sonucu belirsizse başka agenta geçilmez. Geçiş gerekçesi görev ekranındaki uzman bilgilerinde görünür.
 
 Yerel demoda uzman dizininden `http://127.0.0.1:4107/.well-known/agent-card.json` adresini kaydet. Ek anahtar kelime uzmanını ilk kaydeden hesap yönetir. Bu, yerel demo için bir sahiplik varsayımıdır. Önceden kayıtlı ve otomatik eklenen sistem uzmanları ortak kalır.
 
@@ -113,3 +131,34 @@ Yerel demoda uzman dizininden `http://127.0.0.1:4107/.well-known/agent-card.json
 Girişte makale örneği açılır. Uzmanı sol menüden sürükle veya tıkla. Metin üreten bir kartın sağ noktasına, ardından hedef karta tıkla. Alternatif olarak hedefi seçip **Metin kaynağı** listesini kullan. Yeni adımlar varsayılan olarak giriş metnini alır. Kaynak kartını kaldırırsan bağlı adımlar tekrar giriş metnine bağlanır.
 
 **Kaydet → Yayımla → Çalıştır** ile sonuçları SSE üzerinden izle. Yayımlanmış akışı değiştirirken sürümü artır. **Akışlarım** son taslağı açar. Bağlantılar SQLite'ta, kart konumları yalnız bu tarayıcıda saklanır. Metin editörü tek metin girdili adımlar ve en fazla 16 kart destekler.
+
+### Akışı başka bir akışta kullanma
+
+Makale analizi örneğini kaydedip yayımlayın. **Yeni** ile boş bir akış açın. Sol panelde **Akışlarım** altından yayımladığınız sürümü ekleyin. Özet çıkışını İstatistik adımına bağlayıp yalnızca kelime sayısını API sonucuna ekleyebilirsiniz.
+
+Personal, `workflow/<id>` referansını aynı hesaptaki sabit sürüme çözer. Genel Registry kaydı oluşturmaz. Alt akışın açık alanları adım adı olmadan aktarılır. Bu yüzden editör yalnızca 1–16 benzersiz alan açan uyumlu sürümleri listeler. Metin bağlantısı ilk `/summary` veya `/text` alanını kullanır. Adım türü varsayılan olarak zorunludur. Zorunlu adım başarısız olursa akış başarısız olur. İsteğe bağlı adım başarısız olursa çıktısı atlanır. Tüm adımlar isteğe bağlıysa başarı için en az biri tamamlanmalıdır. Zorunlu bir adım isteğe bağlı bir çıktıya bağlanamaz.
+
+Yayımda ve çalıştırma öncesinde aynı çağrı zincirinde bir akış kimliği ikinci kez görülürse işlem reddedilir. Kardeş dallar aynı sürümü kullanabilir. İç içe en fazla 8 akış seviyesi ve toplam 64 adım desteklenir.
+
+## Wikipedia araştırması
+
+Yerel demoda **Akışlarım → Şablonlar → Wikipedia araştırması** seçeneğini aç. Örneğin “Nikola Tesla” yaz, kaydet, yayımla ve çalıştır. [Örnek akış](examples/workflows/wikipedia.json) Türkçe Vikipedi girişini paralel olarak özetleme ve anahtar kelime uzmanlarına gönderir. API sonucunda madde başlığı, kaynak bağlantısı, özet ve anahtar kelimeler bulunur.
+
+[Wikipedia agentı](services/wikipedia/handler.ts) 4108 portunda çalışır. MediaWiki Action API üzerinden tek bir Türkçe madde başlığı sorgular. Girdi Wikipedia’ya gönderildiği için özel metin kullanma. İnternet erişimi gerekir. Başlık en fazla 200 karakter, alıntı en fazla 3000 karakterdir. Anlam ayrımı sayfaları için daha açık bir başlık gir. İçeriği paylaşırken Vikipedi katkıda bulunanlarına atıf yap, kaynak ve [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) bağlantılarını koru ve yapılan değişiklikleri belirt.
+
+## Kompozisyonu API olarak kullanma
+
+Yayımlanan sürümün **Servis API’si** bölümünde bir ad belirle. Örneğin `POST /v1/services/research` doğrudan sonuç döndürebilir. Uzun işlemlerde [Node.js ve TypeScript SDK’sı](packages/sdk/README.md) aynı görevi SSE ile takip eder. Editörde Python ve cURL örnekleri de bulunur.
+
+## Bağımsız hava durumu agentı
+
+1. [Tahmin kodu](examples/weather-agent/forecast.mjs) şehir adını koordinata çevirir, ardından Open-Meteo günlük tahminini alır. Varsayılanlar TR, bir gün ve rüzgâr kapalıdır. Aynı ülke içinde aynı ada sahip birden fazla yer varsa ilk tam eşleşme seçilir.
+2. [A2A sunucusu](examples/weather-agent/server.mjs) ayrı süreçte çalışır. Yerel `npm run demo:llm` başlatıcısı bunu 4109 portunda açıp SOAP ile kaydeder. Agent tek başına da proje kökünden `node examples/weather-agent/server.mjs` ile çalışır. Aynı anda ikinci kez başlatmayın.
+3. Editörde **Akışlarım → Hava durumu** seçin. Şablonu kaydedip yayımlayın ve **Servis API’si** bölümünden `weather` adını tanımlayın.
+4. Sunucuda `IFA_API_KEY` tanımlıyken [örnek istemciyi](examples/weather-agent/client.mjs) çalıştırın.
+
+```sh
+node examples/weather-agent/client.mjs Ankara TR 3
+```
+
+Kaynak [Open-Meteo](https://open-meteo.com/). Tarihler seçilen şehrin yerel günleridir. Tahminler her yeni çağrıda çekilir. Bu örnek yerel LLM demosunda çalışır. Docker profili hava durumu sunucusunu başlatmaz.

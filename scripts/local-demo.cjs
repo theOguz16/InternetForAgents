@@ -1,9 +1,10 @@
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const token = require('node:crypto').randomBytes(32).toString('hex');
+const grantKey = require('node:crypto').randomBytes(32).toString('hex');
 const extraToken = require('node:crypto').randomBytes(32).toString('hex');
 const registryToken = require('node:crypto').randomBytes(32).toString('hex');
-const ports = { gateway: 4300, registry: 4001, personal: 4002, language: 4101, keywords: 4102, summary: 4103, statistics: 4104, translate: 4105, languageModel: 4106, extra: 4107 };
+const ports = { gateway: 4300, registry: 4001, personal: 4002, language: 4101, keywords: 4102, summary: 4103, statistics: 4104, translate: 4105, languageModel: 4106, extra: 4107, wikipedia: 4108, weather: 4109, math: 4110, hybrid: 4111 };
 const children = [];
 let stopping = false;
 function stop(code) {
@@ -20,9 +21,11 @@ async function start() {
     const settings = name === 'languageModel' ? 'language' : name;
     const args = ['summary','translate','language'].includes(settings) && name !== 'language'
       ? [`--env-file-if-exists=services/${settings}/.env`] : [];
-    const child = spawn(process.execPath, [...args, name === 'gateway' ? 'dist/services/model/server.js' : 'dist/services/main.js'], {
+    const child = spawn(process.execPath, [...args, ['weather','math','hybrid'].includes(name) ? 'examples/'+name+'-agent/server.mjs' : name === 'gateway' ? 'dist/services/model/server.js' : 'dist/services/main.js'], {
       stdio: 'inherit',
       env: { ...process.env,
+        IFA_GRANT_KEY:['personal','gateway'].includes(name)?grantKey:undefined,
+        ...(['personal','registry'].includes(name) && {ALLOWED_AGENT_ORIGINS:process.env.ALLOWED_AGENT_ORIGINS??Object.values(ports).filter(p=>p>=4101&&p<=4111).map(p=>'http://127.0.0.1:'+p).join(',')}),
         ...(['personal','extra'].includes(name) && {EXTRA_AGENT_TOKEN:extraToken}),
         ...(['personal','registry'].includes(name) && {REGISTRY_TOKEN:registryToken}),
         ...(['summary','translate','languageModel','gateway'].includes(name) && { MODEL_GATEWAY_TOKEN: token }),
@@ -44,10 +47,9 @@ async function start() {
       await delay(100);
     }
     if (name === 'gateway' || name === 'extra' || port < 4100) continue;
-    const response = await fetch('http://127.0.0.1:4001/v1/agents', {
-      method: 'POST', headers: {'Content-Type':'application/json','x-ifa-registry':registryToken,'x-ifa-owner':'system'},
-      body: JSON.stringify({cardUrl: base + '/.well-known/agent-card.json'}),
-    });
+    const {registryCall}=require('../dist/services/shared/registry-soap.js');
+    const response=await registryCall('http://127.0.0.1:4001','RegisterAgent',
+      {cardUrl:base+'/.well-known/agent-card.json'},{'x-ifa-registry':registryToken,'x-ifa-owner':'system'},AbortSignal.timeout(6000));
     if (!response.ok) throw Error(name + ' kaydedilemedi');
   }
   console.log('Yerel demo hazır: http://127.0.0.1:4002');

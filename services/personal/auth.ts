@@ -96,6 +96,7 @@ export function mountAuth(app: ReturnType<typeof Router>, auth: ReturnType<typeo
   app.use("/registry",guard,webOnly);
   app.use("/v1",guard,(req,res,next)=>{
     if (!res.locals.keyId ||
+        (req.method === "POST" && /^\/services\/[a-z][a-z0-9-]{0,47}$/.test(req.path)) ||
         (req.method === "POST" && /^\/workflows\/[^/]+\/versions\/[^/]+\/execute$/.test(req.path)) ||
         (req.method === "GET" && /^\/jobs\/[^/]+\/events$/.test(req.path))) return next();
     res.sendStatus(403);

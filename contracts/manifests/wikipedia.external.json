@@ -1,0 +1,65 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/wikipedia",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/wikipedia",
+      "title": "wikipedia",
+      "description": "wikipedia (external)",
+      "executionMode": "external",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "title",
+          "source"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 32768
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "text": "Ankara"
+          },
+          "output": {
+            "text": "Ankara Türkiye'nin başkentidir.",
+            "title": "Ankara",
+            "source": "https://tr.wikipedia.org/?curid=1"
+          }
+        }
+      ]
+    }
+  ]
+}

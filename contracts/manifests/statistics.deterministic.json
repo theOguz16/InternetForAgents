@@ -1,0 +1,66 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/statistics",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/statistics",
+      "title": "statistics",
+      "description": "statistics (deterministic)",
+      "executionMode": "deterministic",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "words",
+          "sentences",
+          "characters"
+        ],
+        "properties": {
+          "words": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000
+          },
+          "sentences": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000
+          },
+          "characters": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "text": "Ankara"
+          },
+          "output": {
+            "words": 1,
+            "sentences": 1,
+            "characters": 6
+          }
+        }
+      ]
+    }
+  ]
+}

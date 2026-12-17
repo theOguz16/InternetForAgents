@@ -26,7 +26,8 @@
         "timeoutMs": 60000,
         "maxOutputBytes": 16384
       },
-      "required": true
+      "required": true,
+      "exports": []
     },
     {
       "id": "summary",
@@ -51,7 +52,10 @@
         "timeoutMs": 60000,
         "maxOutputBytes": 16384
       },
-      "required": true
+      "required": true,
+      "exports": [
+        "/summary"
+      ]
     },
     {
       "id": "keywords",
@@ -76,7 +80,10 @@
         "timeoutMs": 60000,
         "maxOutputBytes": 16384
       },
-      "required": true
+      "required": true,
+      "exports": [
+        "/keywords"
+      ]
     }
   ]
 }

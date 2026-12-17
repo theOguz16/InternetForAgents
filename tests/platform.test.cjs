@@ -91,7 +91,7 @@ test('SQLite: Personal iş/anahtar geri yükleme ve yarım işi tekrar gönderme
   const body = { text: 'Merhaba dünya', skills: ['language'] };
   const hash = createHash('sha256').update(JSON.stringify(body)).digest('hex');
   let store = new PersonalStore(path);
-  const completed = { id: 'done', status: 'completed', revision: 3, createdAt: new Date().toISOString(), children: [{ skill: 'language', state: 'completed', output: { profile: 'text-language.v1', mode: 'deterministic', output: { language: 'tr' } } }] };
+  const completed = { id: 'done', status: 'completed', revision: 3, createdAt: new Date().toISOString(), children: [{ skill: 'language', state: 'completed', output: { profile: 'ifa-demo/language', mode: 'deterministic', output: { language: 'tr' } } }] };
   store.save({ jobs: [['done', completed], ['pending', { ...completed, id: 'pending', status: 'running', children: [{ skill: 'language', state: 'working' }] }]], keys: [['repeat', { hash, jobId: 'done' }]] });
   store.close();
   store = new PersonalStore(path);
@@ -148,7 +148,7 @@ test('Registry SQLite: yeniden açılma, kimlik koruma ve kaldırılan ağ izni'
   store.close(); store = new RegistryStore(path);
   const restored = await serve(t, app => app.use('/v1', registryRouter(allowed, store)));
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
-  const discovery = await (await fetch(`${restored}/v1/agents?profile=text-language.v1`)).json();
+  const discovery = await (await fetch(`${restored}/v1/agents?profile=ifa-demo/language`)).json();
   assert.equal(discovery.storage, 'sqlite'); assert.deepEqual(discovery.agents, [original]);
   const duplicate = await post(`${restored}/v1/agents`, body);
   assert.equal(duplicate.status, 200); assert.equal((await duplicate.json()).id, original.id);
@@ -357,4 +357,286 @@ test('Geçiş: dinamik seçim, sabit sürüm, süre sonu ve hesap izolasyonu',as
   assert.equal((await run('alice',a.id,prior)).state,'completed');
   assert.equal((await fetch(url+'/'+a.id,{headers:{'x-ifa-owner':'alice'}})).status,404);
   assert.equal((await (await fetch(url,{headers:registryHeaders('bob')})).json()).agents.length,1);
+});
+
+test('API anahtarıyla SSE yalnız seçilen sonucu verir, içerideki metin sonraki adıma ulaşır',async t=>{
+  const {PersonalStore}=require('../dist/services/personal/store.js');
+  const {mountAuth}=require('../dist/services/personal/auth.js');
+  const store=new PersonalStore(':memory:');
+  t.after(()=>store.close());
+  const origins=new Set();
+  for(const role of ['summary','statistics']){
+    const {handler}=require('../dist/services/'+role+'/handler.js');
+    origins.add(await serve(t,(app,base)=>mountSpecialist(app,role,base,handler)));
+  }
+  const registry=await serve(t,app=>app.use('/v1',registryRouter(origins)));
+  for(const origin of origins) await post(registry+'/v1/agents',{cardUrl:origin+'/.well-known/agent-card.json'});
+  const base=await serve(t,app=>{
+    mountAuth(app,store.auth);
+    app.use('/v1',personalRouter(registry,origins,store));
+  });
+  const headers={'X-IFA-Client':'web'};
+  const login=await post(base+'/v1/auth/register',{name:'reader',password:require('node:crypto').randomUUID()},headers);
+  headers.cookie=login.headers.get('set-cookie').split(';')[0];
+  const {token}=await (await post(base+'/v1/auth/keys',{},headers)).json();
+  const api={Authorization:'Bearer '+token,'Idempotency-Key':'outputs'};
+  const def=structuredClone(require('../examples/workflows/article-analysis.json'));
+  const first={...def.steps[1],input:def.steps[0].input,exports:[]};
+  const last={...first,id:'count',capability:{id:'ifa-demo/statistics',version:'1.0.0'},
+    input:{text:{source:'step',step:'summary',pointer:'/summary'}},outputs:['/words','/characters'],exports:['/words']};
+  def.steps=[first,last];
+  const url=base+'/v1/workflows';
+  const saved=await (await post(url,def,headers)).json();
+  assert.equal((await post(url+'/'+saved.id+'/versions',{revision:1},headers)).status,201);
+  const job=await (await post(url+'/'+saved.id+'/versions/1.0.0/execute',{text:'Gizli örnek metin.'},api)).json();
+  for(let connection=0;connection<2;connection++){
+    const stream=await fetch(base+job.eventsUrl,{headers:api,signal:AbortSignal.timeout(5000)});
+    const wire=await stream.text();
+    assert.doesNotMatch(wire,/Gizli|children|selectedAgent|summary|characters|keyId|owner/);
+    const frames=wire.split('\n').filter(line=>line.startsWith('data: ')).map(line=>JSON.parse(line.slice(6)));
+    assert.deepEqual(frames.at(-1).result,{count:{words:3}});
+  }
+  const internal=await (await fetch(base+'/v1/jobs/'+job.jobId,{headers})).json();
+  assert.equal(internal.children[0].output.output.summary,'Gizli örnek metin.');
+});
+
+test('Personal resolves private versioned agents, enforces exports and blocks recursive references', async t=>{
+  const store = new (require('../dist/services/personal/store.js').PersonalStore)(':memory:'); t.after(()=>store.close());
+  const url = await serve(t, app=>app.use('/v1', personalRouter('http://localhost',new Set(),store)))+'/v1/workflows';
+  const base=structuredClone(require('../examples/workflows/article-analysis.json'));
+  const summary={...base.steps[1],input:base.steps[0].input,exports:['/summary']};
+  const save=async steps=>(await (await post(url,{...base,steps})).json()).id;
+  const publish=(id,revision=1)=>post(url+'/'+id+'/versions',{revision});
+  const a=await save([summary]);
+  assert.equal((await publish(a)).status,201);
+  const ref=id=>({...summary,capability:{id:'workflow/'+id,version:'1.0.0'}});
+  const b=await save([ref(a)]);
+  assert.equal((await publish(b)).status,201);
+  const repo=store.workflows('local-demo');
+  const def={...base,steps:[ref(b)]};
+  const {preparePublished}=require('../dist/services/personal/application/published.js');
+  assert.equal(preparePublished(def,store.workflows('other').version),undefined);
+  assert.equal(preparePublished(def,repo.version,[a]),undefined);
+  repo.update(a,1,base.title,JSON.stringify({...def,version:'2.0.0'}));
+  assert.equal((await publish(a,2)).status,422);
+  assert.equal((await publish(await save([{...ref(a),outputs:['/text'],exports:['/text']}]))).status,422);
+  const plan=preparePublished(def,repo.version);
+  await plan.start('Merhaba',async (child,text)=>{
+    child.output={mode:'fixture',output:{summary:text,hidden:'internal'}};
+    child.state='completed';
+  });
+  assert.deepEqual({...plan.children[0].output.output},{summary:'Merhaba'});
+  assert.equal((await (await fetch(url+'/agents')).json()).agents.length,2);
+});
+
+test('Dinamik sağlayıcı kesin hatada değişir, sabit veya belirsiz görev yeniden gönderilmez',async t=>{
+  const {runChild}=require('../dist/services/personal/orchestrator.js');
+  const {handler}=require('../dist/services/keywords/handler.js');
+  const {profiles}=require('../dist/services/shared/contracts.js');
+  const calls=[];
+  const failing=await serve(t,(app,url)=>mountSpecialist(app,'keywords',url,{
+    mode:handler.mode,async execute(){calls.push('first');throw Error('offline')}
+  }));
+  const backup=await serve(t,(app,url)=>mountSpecialist(app,'keywords',url,{
+    mode:handler.mode,async execute(input){calls.push('backup');return handler.execute(input)}
+  }));
+  const dropped=await serve(t,app=>app.post('/a2a',req=>{calls.push('dropped');req.socket.destroy()}));
+  const server=require('node:net').createServer().listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const offline='http://127.0.0.1:'+server.address().port;
+  await new Promise(resolve=>server.close(resolve));
+  let primary=failing;
+  const {soapReply}=require('../dist/services/shared/registry-soap.js');
+  const registry=await serve(t,app=>app.post('/v1/soap',(_,res)=>res.type('text/xml').send(soapReply('DiscoverAgents',200,{
+    agents:[primary,backup].map((url,i)=>({id:String(i),name:'Agent '+i,manifest:require('../dist/services/shared/invocation.js').builtinManifest('keywords',handler.mode),profiles:[profiles.keywords],endpoint:url+'/a2a'}))
+  }))));
+  const {ProviderCircuit}=require('../dist/services/personal/provider-circuit.js');
+  let now=0;
+  const circuit=new ProviderCircuit(()=>now);
+  async function run(agentId){
+    calls.length=0;
+    const child={skill:'keywords',state:'discovering',agentId};
+    await runChild(child,'Robot robot',registry,new Set([primary,backup]),AbortSignal.timeout(5000),()=>{},undefined,undefined,circuit);
+    return child;
+  }
+  const result=await run();
+  assert.equal(result.state,'completed');
+  assert.equal(result.selectedAgent.id,'1');
+  assert.match(result.selectionReason,/Agent 0/);
+  assert.equal(result.error,undefined);
+  assert.deepEqual(calls,['first','backup']);
+  assert.equal((await run('0')).state,'failed');
+  assert.deepEqual(calls,['first']);
+  primary=dropped;
+  assert.equal((await run()).state,'unknown');
+  assert.deepEqual(calls,['dropped']);
+  primary=offline;
+  assert.equal((await run()).state,'completed');
+  assert.deepEqual(calls,['backup']);
+  primary=failing;
+  await run();
+  assert.deepEqual(calls,['first','backup']);
+  now=59999;
+  assert.match((await run()).selectionReason,/atlandı/);
+  assert.deepEqual(calls,['backup']);
+  await run('0');
+  assert.deepEqual(calls,['first']);
+  now=60000;
+  await run();
+  assert.deepEqual(calls,['first','backup']);
+  await run();
+  assert.deepEqual(calls,['backup']);
+});
+
+test('Devre açılınca geç yanıtlar yok sayılır ve tek yoklama başarıyla devreyi kapatır',()=>{
+  const {ProviderCircuit}=require('../dist/services/personal/provider-circuit.js');
+  let now=1;
+  const circuit=new ProviderCircuit(()=>now);
+  const late=circuit.acquire('a');
+  for(let i=0;i<3;i++) circuit.acquire('a')('failure');
+  late('success');
+  assert.equal(circuit.acquire('a'),undefined);
+  circuit.acquire('b')('success');
+  now+=60000;
+  const probe=circuit.acquire('a');
+  assert.equal(circuit.acquire('a'),undefined);
+  probe('success');
+  for(let i=0;i<2;i++) circuit.acquire('a')('failure');
+  circuit.acquire('a')('success');
+  circuit.acquire('a')('failure');
+  assert.equal(typeof circuit.acquire('a'),'function');
+});
+
+test('Named service and SDK return only exports, preserve version, isolate accounts and resume SSE',async t=>{
+  const {PersonalStore}=require('../dist/services/personal/store.js');
+  const {mountAuth}=require('../dist/services/personal/auth.js');
+  const {IfaClient}=await import('../packages/sdk/index.js');
+  const store=new PersonalStore(':memory:');
+  t.after(()=>store.close());
+  let runs=0;
+  const handler=require('../dist/services/statistics/handler.js').handler;
+  const origin=await serve(t,(app,url)=>mountSpecialist(app,'statistics',url,{
+    mode:handler.mode,async execute(data){runs++;return handler.execute(data)}
+  }));
+  const origins=new Set([origin]);
+  const registry=await serve(t,app=>app.use('/v1',registryRouter(origins)));
+  await post(registry+'/v1/agents',{cardUrl:origin+'/.well-known/agent-card.json'});
+  const base=await serve(t,app=>{
+    mountAuth(app,store.auth);
+    app.use('/v1',personalRouter(registry,origins,store));
+  });
+  async function account(name){
+    const headers={'X-IFA-Client':'web'};
+    const login=await post(base+'/v1/auth/register',{name,password:crypto.randomUUID()},headers);
+    headers.cookie=login.headers.get('set-cookie').split(';')[0];
+    const {token,id}=await (await post(base+'/v1/auth/keys',{},headers)).json();
+    return {headers,token,id,client:new IfaClient({apiKey:token,baseUrl:base})};
+  }
+  const {headers,client,token,id}=await account('builder');
+  const def=structuredClone(require('../examples/workflows/article-analysis.json'));
+  def.steps=[{...def.steps[0],id:'count',capability:{id:'ifa-demo/statistics',version:'1.0.0'},outputs:['/words','/characters'],exports:['/words']}];
+  async function publish(){
+    const saved=await (await post(base+'/v1/workflows',def,headers)).json();
+    const path=base+'/v1/workflows/'+saved.id+'/versions';
+    assert.equal((await post(path,{revision:1},headers)).status,201);
+    return path+'/1.0.0/services';
+  }
+  const path=await publish();
+  assert.equal((await post(path,{slug:'count'},headers)).status,201);
+  assert.equal((await post(path,{slug:'count'},headers)).status,200);
+  assert.equal((await post(await publish(),{slug:'count'},headers)).status,409);
+  delete def.steps[0].exports;
+  assert.equal((await post(await publish(),{slug:'legacy'},headers)).status,422);
+  const expected={count:{words:2}};
+  const key={idempotencyKey:'one'};
+  const results=await Promise.all([client.run('count','iki kelime',key),client.run('count','iki kelime',key)]);
+  assert.deepEqual(results,[expected,expected]);
+  assert.equal(runs,1);
+  const previousOrigin=process.env.IFA_BASE_URL;
+  try {
+    process.env.IFA_BASE_URL=base;
+    const configured=new IfaClient({apiKey:token});
+    assert.deepEqual(await configured.run('count','üç farklı kelime'),{count:{words:3}});
+    assert.deepEqual(await configured.run('count','tek'),{count:{words:1}});
+    assert.equal(runs,3);
+  } finally {
+    if(previousOrigin===undefined) delete process.env.IFA_BASE_URL;
+    else process.env.IFA_BASE_URL=previousOrigin;
+  }
+  await assert.rejects(client.run('count','different',key),{status:409});
+  const frames=await Array.fromAsync(client.stream('count','iki kelime'));
+  assert.deepEqual(frames.at(-1).result,expected);
+  assert.deepEqual((await Array.fromAsync(client.events(frames.at(-1).id))).at(-1).result,expected);
+  const raw=await post(base+'/v1/services/count',{text:'iki kelime'},{Authorization:'Bearer '+token,'Idempotency-Key':'raw'});
+  assert.equal(raw.status,200);
+  assert.deepEqual((await raw.json()).result,expected);
+  def.parameters=[{name:'city',type:'string',required:true},{name:'days',type:'number',required:true},{name:'includeWind',type:'boolean',required:false}];
+  const input=Object.fromEntries(def.parameters.map(p=>[p.name,{source:'input',pointer:'/'+p.name}]));
+  def.steps[0]={...def.steps[0],input,exports:['/characters'],aliases:{'/characters':'size'}};
+  assert.equal((await post(await publish(),{slug:'typed'},headers)).status,201);
+  const args={city:'Ankara',days:0,includeWind:false};
+  const typedKey={idempotencyKey:'typed-call'};
+  const before=runs;
+  for(const invalid of [{days:3},{...args,days:'3'},{...args,extra:true},{...args,includeWind:1}]){
+    await assert.rejects(client.run('typed',invalid),{status:422});
+  }
+  assert.equal(runs,before);
+  const typedResult={count:{size:JSON.stringify(args).length}};
+  assert.deepEqual(await client.run('typed',args,typedKey),typedResult);
+  assert.deepEqual(await client.run('typed',{days:0,city:'Ankara',includeWind:false},typedKey),typedResult);
+  assert.equal(runs,before+1);
+  await assert.rejects(client.run('typed',{...args,days:3},typedKey),{status:409});
+  const minimal={city:'Ankara',days:1};
+  const typedFrames=await Array.fromAsync(client.stream('typed',minimal));
+  assert.deepEqual(typedFrames.at(-1).result,{count:{size:JSON.stringify(minimal).length}});
+  const other=await account('reader');
+  await assert.rejects(other.client.run('count','text'),{status:404});
+  await fetch(base+'/v1/auth/keys/'+id,{method:'DELETE',headers});
+  await assert.rejects(client.run('count','text'),{status:401});
+});
+
+test('Registry manifesti → editör → yayın → SDK, özel yetenek sürümü ve sayısal sonuç',async t=>{
+  const {PersonalStore}=require('../dist/services/personal/store.js');
+  const {mountAuth}=require('../dist/services/personal/auth.js');
+  const {IfaClient}=await import('../packages/sdk/index.js');
+  const {mathApp}=await import('../examples/math-agent/server.mjs');
+  const {encode,decode,parametersFor}=require('tsx/cjs/api').require('../web/src/flow.ts',__filename);
+  const store=new PersonalStore(':memory:');
+  t.after(()=>store.close());
+  const origin=await serve(t,(app,url)=>app.use(mathApp(url)));
+  const origins=new Set([origin]);
+  const registry=await serve(t,app=>app.use('/v1',registryRouter(origins)));
+  const savedAgent=await (await post(registry+'/v1/agents',{cardUrl:origin+'/.well-known/agent-card.json'})).json();
+  const cap=savedAgent.manifest.capabilities[0];
+  const params=parametersFor(cap);
+  assert.deepEqual(params.map(f=>f.type),['number','number']);
+  const def=encode([{id:'total',skill:'dynamic',capability:cap,bindings:[0,1],from:'',exports:['/sum']}],
+    'Hesap','1.0.0','demo/calc',params);
+  assert.deepEqual(decode(def,[],[cap])[0].capability,cap);
+  const base=await serve(t,app=>{
+    mountAuth(app,store.auth);
+    app.use('/v1',personalRouter(registry,origins,store));
+  });
+  const headers={'X-IFA-Client':'web'};
+  const login=await post(base+'/v1/auth/register',{name:'mathbuilder',password:crypto.randomUUID()},headers);
+  headers.cookie=login.headers.get('set-cookie').split(';')[0];
+  const {token}=await (await post(base+'/v1/auth/keys',{},headers)).json();
+  const client=new IfaClient({apiKey:token,baseUrl:base});
+  async function publish(definition,status){
+    const saved=await (await post(base+'/v1/workflows',definition,headers)).json();
+    const path=base+'/v1/workflows/'+saved.id+'/versions';
+    const result=await post(path,{revision:1},headers);
+    assert.equal(result.status,status,await result.text());
+    return path+'/1.0.0/services';
+  }
+  const path=await publish(def,201);
+  assert.equal((await post(path,{slug:'calc'},headers)).status,201);
+  assert.deepEqual(await client.run('calc',{a:7,b:5}),{total:{sum:12}});
+  assert.deepEqual(await client.run('calc',{a:3,b:-3}),{total:{sum:0}});
+  def.steps[0].agentId=savedAgent.id;
+  await publish(def,201);
+  def.parameters[1].type='boolean';
+  await publish(def,422);
+  def.steps[0].capability.version='2.2.0';
+  await publish(def,422);
 });

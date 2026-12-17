@@ -1,39 +1,20 @@
-# Metin profilleri v1 — ilk uygulama
+# Agent sözleşmesi
 
-ADR-024 sonrası yeni demo profilleri. Makine şemaları `services/shared/contracts.ts` içinde tanımlıdır; her servis `GET /profiles` ile aynı şemaları JSON olarak yayımlar. Ajv, A2A girişinde ve artifact üretilmeden önce bu şemaları doğrular. Bu şemalar JSON Schema draft-07 anahtar sözcüklerini kullanır. Paylaşılabilir JSON dosyaları `contracts/text/` altındadır; `npm run export:contracts` komutuyla kaynak tanımdan tekrar üretilir.
+Agent Card bağlantı adresini ve becerileri bildirir. Registry aynı sunucudan `/ifa/capabilities.json` dosyasını okur ve her yeteneğin karttaki bir beceriye bağlı olduğunu doğrular. Personal, SOAP üzerinden keşfettiği agentı A2A ile çağırır.
 
-| Profil / skill ID | Girdi | `output` |
-| --- | --- | --- |
-| `text-language.v1` | `profile`, `text` | `language`: `tr`, `en` veya `und` |
-| `text-keywords.v1` | `profile`, `text` | `keywords`: en fazla 10 benzersiz kelime/ifade |
-| `text-summary.v1` | `profile`, `text` | `summary`: 1–2000 karakter |
-
-Girdi yalnızca iki alan içerir. Metin 1–8000 Unicode karakter olmalı ve boşluk dışında karakter içermelidir; toplam HTTP JSON gövdesi 64 KiB ile sınırlıdır. Anahtar kelimeler 1–128 karakterdir. Bilinmeyen alanlar reddedilir. URL/dosya kabul edilmez.
-
-Her sonuç `{ profile, mode, output }` biçimindedir. `mode`, `fixture`, `deterministic` veya `model` olabilir. Dil ve anahtar kelime handler’ları artık `deterministic` modundadır; özet `fixture` kalır. Dil yeterli kanıt bulamazsa `und`, kelime filtresi aday bırakmazsa boş liste dönebilir. [Algoritmalar ve sınırlar](../development/text-algorithms.md).
-
-## A2A isteği
-
-Uzmanın `/a2a` adresine `Content-Type: application/json`, `Accept: text/event-stream` ve `A2A-Version: 1.0` ile POST:
+Örnek hava durumu çağrısında A2A mesajının JSON veri parçası şu şekildedir.
 
 ```json
 {
-  "jsonrpc": "2.0",
-  "id": "request-1",
-  "method": "SendStreamingMessage",
-  "params": {
-    "message": {
-      "messageId": "unique-message-1",
-      "role": "ROLE_USER",
-      "parts": [{
-        "mediaType": "application/json",
-        "data": {"profile": "text-language.v1", "text": "Merhaba dünya"}
-      }]
-    }
-  }
+  "contract": "ifa-call.v1",
+  "capability": { "id": "ifa-demo/weather", "version": "1.0.0" },
+  "invocationId": "6f834aa1-dc7d-47b6-87de-8def04c76666",
+  "input": { "city": "Ankara", "days": 2, "includeWind": false }
 }
 ```
 
-Tek JSON DataPart kabul edilir. SDK önce task, sonra working, artifact ve completed olaylarını SSE üzerinden gönderir. Geçersiz profil/girdi failed görev üretir; hatalı uzman çıktısı yayımlanmaz. İstek ve yanıt envelope’larını resmi SDK yönetir. Özel polling endpoint’i yoktur.
+Yanıt `ifa-result.v1` taşır. Agent aynı yetenek, sürüm ve çağrı kimliğini döndürür. Personal bunları, çalışma modunu ve `output` şemasını doğrular. Metin agentları `input.text` kullanır.
 
-Uygulama uzman görevlerini SQLite’ta saklar. [Yeniden açılma politikası](../development/persistence.md). A2A mesaj düzeyinde kalıcı dedup, otomatik devam ettirme ve gerçek iptal henüz yoktur. İstemci tekrar gönderimin yeni iş yaratabileceğini dikkate almalıdır. Ürün kabul kriterleri bu aşamada tamamlanmış sayılmaz.
+`npm run export:contracts` komutu [örnek manifestleri](../../contracts/manifests) üretir. Her çalışan agent yalnız kendi moduna ait manifesti yayımlar. Aynı Registry içinde aynı kimlik ve sürümün modunu veya şemasını değiştirmek 409 hatası verir.
+
+Eski kayıtlar diskte kalır. Keşfe yeniden katılmaları için aynı hesapla aynı kart adresini yeniden kaydet. Yerel demo başlangıçta kendi agentlarını kaydeder.

@@ -1,0 +1,63 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/language-model",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/language-model",
+      "title": "languageModel",
+      "description": "languageModel (model)",
+      "executionMode": "model",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "model"
+        ],
+        "properties": {
+          "language": {
+            "enum": [
+              "tr",
+              "en",
+              "und"
+            ],
+            "type": "string",
+            "maxLength": 32768
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "text": "Ankara"
+          },
+          "output": {
+            "language": "und",
+            "model": "local"
+          }
+        }
+      ]
+    }
+  ]
+}

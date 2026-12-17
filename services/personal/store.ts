@@ -5,6 +5,8 @@ import type { Child } from "./orchestrator.js";
 export interface Job {
   owner?: string;
   keyId?: string;
+  aliases?: Record<string,Record<string,string>>;
+  exportedFields?: Record<string,string[]>;
   workflowRef?: { id: string; version: string };
   id: string;
   status: "running" | "completed" | "partial" | "failed" | "unknown";

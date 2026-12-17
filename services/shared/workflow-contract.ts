@@ -17,6 +17,11 @@ export const workflowSchema = {
     id: capabilityId,
     version: semver,
     title: { type: "string", minLength: 1, maxLength: 200 },
+    parameters: {type:"array", minItems:1, maxItems:16, items:{
+      type:"object", additionalProperties:false, required:["name","type","required"],
+      properties:{name:{type:"string",pattern:"^[A-Za-z][A-Za-z0-9_]{0,63}$"},
+        type:{enum:["string","number","boolean"]},required:{type:"boolean"}}
+    }},
     steps: {
       type: "array", minItems: 1, maxItems: 16,
       items: {
@@ -25,6 +30,7 @@ export const workflowSchema = {
         required: ["id", "capability", "requires", "input", "outputs", "budget", "required"],
         properties: {
           id: identifier,
+          llmPolicy: { type:"string", enum:["auto","never","always"] },
           agentId: { type: "string", pattern: "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$" },
           capability: {
             type: "object", additionalProperties: false, required: ["id", "version"],
@@ -43,6 +49,10 @@ export const workflowSchema = {
               properties: { source: { enum: ["input", "step"] }, step: identifier, pointer },
             },
           },
+          aliases: {type:"object", maxProperties:16, propertyNames:{pattern:"^/[A-Za-z][A-Za-z0-9_]{0,63}$"},
+            additionalProperties:{type:"string",pattern:"^[A-Za-z][A-Za-z0-9_]{0,63}$"}},
+          exports: { type: "array", maxItems: 16, uniqueItems: true,
+            items: { type: "string", pattern: "^/[a-zA-Z][a-zA-Z0-9_]{0,63}$" } },
           outputs: { type: "array", maxItems: 16, uniqueItems: true, items: pointer },
           budget: {
             type: "object", additionalProperties: false, required: ["timeoutMs", "maxOutputBytes"],

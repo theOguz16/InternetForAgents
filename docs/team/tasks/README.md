@@ -16,6 +16,10 @@
 
 Bu liste ders demosunu izler. Aşağıdaki S1.0 kataloğunun daha geniş kabul koşulları ayrıca incelenir. `demo:overlap` etiketi, işin bir bölümünün demo dalında bulunduğunu belirtir.
 
+## Gelecek fikir — gRPC Server Streaming
+
+- [ ] Sohbet agentları için Model Gateway’e ayrı bir `GenerateStream` metodu ekle. İlk metin parçasının yanıt tamamlanmadan Ollama’dan gRPC, A2A ve SSE üzerinden arayüze ulaştığını doğrula. Mevcut `Generate` metodunu koru. Kompozisyonda bir çıktıya bağlı adımlar, çıktı tamamlanana kadar beklemeli.
+
 ## Gelecek fikir — Platform SDK’sı
 
 Kayıt ve çağrı sözleşmeleri kararlı hâle geldiğinde B05 şablonuyla ve bağımsız bir Python agent’ıyla entegrasyonu dene. Tekrarlanan işleri ölç. Python ve TypeScript için isteğe bağlı bir SDK ile Agent Card ve Manifest üretimini, A2A sunucusunun kurulumunu ve Registry kaydını kolaylaştırmayı değerlendir. SDK olmadan da bağlantı mümkün kalmalı. Bu fikir henüz Teslim A kapsamında değil.

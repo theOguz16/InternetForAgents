@@ -15,6 +15,7 @@ function read(value: unknown, pointer: string): unknown {
 export function compileWorkflow(definition: unknown) {
   const plan = parseWorkflow(structuredClone(definition));
   if (!plan.ok) throw Error("invalid_workflow", { cause: plan.errors });
+  const parameters = plan.workflow.parameters;
   const ordered = plan.order.map(id => plan.workflow.steps.find(step => step.id === id)!);
 
   return async function execute(input: unknown, invoke: Invoke) {
@@ -28,8 +29,9 @@ export function compileWorkflow(definition: unknown) {
       try {
         const values = Object.fromEntries(mappings.map(([key, ref], i) => {
           const source = sources[i];
+          if(ref.source==="input" && parameters && input && !Object.hasOwn(input,key)) return [];
           return [key, read(source?.state === "completed" ? source.output : input, ref.pointer)];
-        }));
+        }).filter(pair=>pair.length));
         const signal = AbortSignal.timeout(step.budget.timeoutMs);
         const output = await invoke(step, values, signal);
         signal.throwIfAborted();

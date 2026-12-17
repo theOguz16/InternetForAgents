@@ -1,3 +1,4 @@
+import { binding, builtinManifest } from "./invocation.js";
 import type { Express } from "express";
 import { AgentCard, Message, Artifact, Task, TaskState, TaskStatusUpdateEvent, TaskArtifactUpdateEvent } from "@a2a-js/sdk";
 import { AgentEvent, DefaultRequestHandler, InMemoryTaskStore, type AgentExecutor, type RequestContext, type ExecutionEventBus, type TaskStore } from "@a2a-js/sdk/server";
@@ -6,6 +7,9 @@ import { profiles, validInput, validResult, type Specialist, type SpecialistHand
 
 export function mountSpecialist(app: Express, role: Specialist, baseUrl: string, business: SpecialistHandler, store: TaskStore = new InMemoryTaskStore()) {
   const profile = profiles[role];
+  const manifest = builtinManifest(role,business.mode);
+  const contract = binding(manifest.capabilities[0]);
+  app.get("/ifa/capabilities.json", (_, res) => res.json(manifest));
   const executor: AgentExecutor = {
     async execute(ctx: RequestContext, bus: ExecutionEventBus) {
       // Görevinin kimliği ve bağlamı, SDK tarafından oluşturulur ve alt görevler için kullanılır. (Loose coupling)
@@ -16,14 +20,19 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
         // SDK iç nesnesi yerine codec’in standart wire biçiminden DataPart okunur.
         const message = Message.toJSON(ctx.userMessage) as { parts?: { data?: unknown; mediaType?: string }[] };
         const parts = message.parts ?? [];
-        if (parts.length !== 1 || parts[0].mediaType !== "application/json" || !validInput(profile, parts[0].data)) {
+        if (parts.length !== 1 || parts[0].mediaType !== "application/json" || !contract.accepts(parts[0].data)) {
           status(TaskState.TASK_STATE_FAILED);
           return;
         }
         status(TaskState.TASK_STATE_WORKING);
-        const result = await business.execute(parts[0].data);
+        const { capability, invocationId, input } = parts[0].data;
+        const args = input;
+        if (!validInput(profile,args)) throw Error("invalid_input");
+        const result = await business.execute(args);
+        const data = { contract:"ifa-result.v1", capability, invocationId, mode:result.mode, output:result.output };
+        if (!contract.verifies(data,invocationId)) throw Error("invalid_output");
         if (!validResult(profile, result) || result.mode !== business.mode) throw new Error("Geçersiz uzman çıktısı");
-        const artifact = Artifact.fromJSON({ artifactId: `${task.id}-result`, name: profile, parts: [{ mediaType: "application/json", data: result }] });
+        const artifact = Artifact.fromJSON({ artifactId: `${task.id}-result`, name: profile, parts: [{ mediaType: "application/json", data }] });
         bus.publish(AgentEvent.artifactUpdate(TaskArtifactUpdateEvent.fromJSON({ taskId: task.id, contextId: task.contextId, artifact: Artifact.toJSON(artifact), lastChunk: true })));
         status(TaskState.TASK_STATE_COMPLETED);
       } catch {
@@ -37,7 +46,8 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
     },
   };
   // Karttaki çalışma modu gerçek handler ile aynı kaynaktan gelir; fixture yanlış tanıtılmaz.
-  const description = business.mode === "fixture"
+  const description = role === "wikipedia" ? "Turkish Wikipedia article introduction and source by title"
+    : business.mode === "fixture"
     ? "Development fixture; no real text analysis"
     : role === "translate" ? "English to Turkish translation via Model Gateway"
     : role === "languageModel" ? "Second language check via Model Gateway"

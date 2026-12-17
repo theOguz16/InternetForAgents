@@ -6,8 +6,10 @@ COPY packages/code-demo-contracts ./packages/code-demo-contracts
 RUN npm ci --ignore-scripts --no-audit --no-fund \
     && node -e "require('@ifa/code-demo-contracts')"
 COPY tsconfig.services.json ./
+COPY schemas ./schemas
 COPY services ./services
-COPY examples/workflows/article-analysis.json ./examples/workflows/article-analysis.json
+COPY scripts/build-agent-sdk.cjs ./scripts/build-agent-sdk.cjs
+COPY examples/workflows ./examples/workflows
 COPY web ./web
 RUN npm run build
 ENV NODE_ENV=production PORT=4000

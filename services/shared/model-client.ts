@@ -1,14 +1,10 @@
-// İki uzman aynı HTTP sözleşmesini kullanır. İstemi ve modeli uzman belirler.
+import { modelClient } from '../model/grpc.js';
+let client: ReturnType<typeof modelClient> | undefined;
 export async function generateText(prompt: string, model?: string) {
   const token = process.env.MODEL_GATEWAY_TOKEN;
   if (!token) throw Error("model_gateway_token_required");
-  const response = await fetch("http://127.0.0.1:4300/v1/generate", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(55000),
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, model: model?.trim() || undefined }),
-  });
-  if (!response.ok) throw Error("gateway_failed");
-  const reply = await response.json();
+  client ??= modelClient(Number(process.env.MODEL_GRPC_PORT ?? 4301));
+  const reply = await client.generate(prompt,token,model?.trim() || undefined);
   if (reply.mode !== "model" || typeof reply.text !== "string" || !reply.text.trim() || !reply.model?.name ||
       ![reply.timing?.totalMs, reply.timing?.queueMs, reply.timing?.executionMs].every(Number.isFinite)) {
     throw Error("invalid_gateway_reply");

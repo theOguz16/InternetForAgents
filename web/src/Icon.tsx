@@ -1,8 +1,12 @@
 const paths = {
+  dynamic:'M4 4h16v16H4zM8 12h8M12 8v8',
+  composite:'M3 3h7v7H3zM14 14h7v7h-7zM10 6h8v8',
   translate:'M3 5h12M9 2v3m3 0c-1 6-4 9-9 12m2-9c1 3 3 5 6 7m1 6 5-13 5 13m-8-5h6',
   summary:'M4 5h16M4 10h16M4 15h10M4 20h7',
   keywords:'M9 3 6 21M18 3l-3 18M3 9h18M2 15h18',
   language:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20',
+  weather:'M6 18a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 0 1 0 7Z',
+  wikipedia:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
   statistics:'M5 20V10m7 10V4m7 16v-7',
   text:'M4 8V4h16v4m-8-4v16m-4 0h8',
   align:'M3 6h6v5H3zm12-3h6v5h-6zm0 13h6v5h-6zM9 8h3V5h3m-3 3v10h3',

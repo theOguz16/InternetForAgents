@@ -3,7 +3,7 @@
 ## Nasıl çalışır?
 
 1. Kullanıcı metin ve istenen `skills` listesini gönderir.
-2. Personal her beceriyi sürümlü profile çevirir: `language` → `text-language.v1`.
+2. Personal her beceriyi sürümlü profile çevirir: `language` → `ifa-demo/language`.
 3. Registry’den o profile uyan adayları alır. İzinli endpoint’leri süzer ve kimliğe göre sıralayıp ilkini seçer. Bu seçim kalite/fiyat ölçümü değildir.
 4. Resmi SDK ile doğrudan uzmana `SendStreamingMessage` gönderir; SSE olaylarını okur.
 5. Artifact’i ortak çıktı şemasına göre doğrular. Üç görev bağımsız olarak ilerler.
@@ -62,7 +62,7 @@ Tek parça JSON artifact desteklenir; parçalı artifact birleştirme yoktur. İ
 ## Kodda nereden okumalı?
 
 - `services/personal/router.ts`: HTTP, girdi kontrolü, idempotency, job durumu ve kullanıcı SSE’si.
-- `services/personal/orchestrator.ts`: keşif, seçim, A2A çağrısı ve çıktı kontrolü.
+- `services/personal/orchestrator.ts`: sağlayıcı seçimi ve hata halinde geçiş. SOAP keşfi ve A2A çağrıları `services/personal/integration/` altında.
 - `services/shared/contracts.ts`: herkesin kabul ettiği veri biçimleri.
 
 Bağımlılık yönü: HTTP katmanı orkestrasyonu çağırır; orkestrasyon uzmanların iç algoritmasını bilmez. Bu küçük ayrım, ileride bellekteki job deposunu SQLite ile değiştirmeyi kolaylaştırır.

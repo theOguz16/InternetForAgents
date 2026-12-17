@@ -24,7 +24,7 @@ for await (const chunk of stream.body.pipeThrough(new TextDecoderStream())) {
     const data = frame.split('\n').find(line => line.startsWith('data: '));
     if (!data) continue;
     const job = JSON.parse(data.slice(6));
-    if (job.status === 'running') console.log(job.children.map(c => c.stepId + ' ' + c.state).join(' · '));
+    if (job.status === 'running') console.log(job.status);
     else {
       finished = true;
       console.log(JSON.stringify(job, null, 2));

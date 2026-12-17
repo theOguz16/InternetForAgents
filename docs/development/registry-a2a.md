@@ -7,7 +7,7 @@ docker compose --profile integration up --build
 curl -X POST http://localhost:4001/v1/agents \
   -H 'Content-Type: application/json' \
   -d '{"cardUrl":"http://language:4000/.well-known/agent-card.json"}'
-curl 'http://localhost:4001/v1/agents?profile=text-language.v1'
+curl 'http://localhost:4001/v1/agents?profile=ifa-demo/language'
 ```
 
 Diğer uzmanlar için `language` yerine `keywords` veya `summary` kaydedilir. Kayıt otomatik yapılmaz. Container kartlarının endpoint’leri Compose ağında çözümlenir; hosttan doğrudan A2A denemesi için yayımlanan 4101/4102/4103 portlarını kullan. Personal Agent bu kayıtları kullanarak uzmanları çağırır; [iş oluşturma rehberi](personal-agent.md).
@@ -29,7 +29,7 @@ Bu kez kayıt adresi `http://127.0.0.1:4101/.well-known/agent-card.json` olur. V
 - `GET /v1/agents?profile=...`: kayıt anındaki snapshot’ları verir. Liste en fazla 100 kayıtla sınırlıdır. Anlık sağlık iddiası yoktur.
 - `GET /v1/agents/:id`: tek kayıt veya 404.
 - Uzmanlarda `GET /.well-known/agent-card.json` ve `POST /a2a`: resmi SDK adaptörü.
-- `GET /profiles`: girdi/çıktı şemaları.
+- `GET /ifa/capabilities.json`: girdi/çıktı şemaları.
 
 Registry kayıtları `registry.sqlite` içinde kalıcıdır. Personal ve uzman görev depoları SQLite kullanır. Kimlik/ownership, pagination, kayıt silme, uzman mesaj dedup ve otomatik SSE yeniden bağlanması sonraki işlerdir. Personal orkestrasyonunun yerel alt kümesi eklendi. Bu uygulama, kapsamlı API tasarımındaki 202/pending iş akışının henüz yerine geçmez.
 

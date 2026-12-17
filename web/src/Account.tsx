@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { createContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import {Brand,Icon} from './Icon';
 import article from '../../examples/workflows/article-analysis.json';
 
@@ -8,18 +8,23 @@ async function request(url:string, method='GET', data?:unknown) {
   if (r.status!==204) return r.json();
 }
 
+export const KeyAccess = createContext<{ready:boolean;hasKey:boolean;open:()=>void}>({
+  ready:false,hasKey:false,open:()=>{}
+});
+
 export function Account({children}:{children:ReactNode}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [name,setName]=useState<string|null>();
   const [register,setRegister]=useState(false);
   const [keys,setKeys]=useState<{id:string;created:string}[]>([]);
+  const [ready,setReady]=useState(false);
   const [token,setToken]=useState('');
   const [pins,setPins]=useState<Record<string,string>>({});
   const [workflow,setWorkflow]=useState('');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   useEffect(()=>{request('auth/me').then(u=>setName(u.name)).catch(()=>setName(null))},[]);
-  useEffect(()=>{if(name) request('auth/keys').then(setKeys).catch(e=>setError(e.message))},[name]);
+  useEffect(()=>{if(name) request('auth/keys').then(setKeys).catch(e=>setError(e.message)).finally(()=>setReady(true))},[name]);
   async function action(fn:()=>Promise<void>) {
     setBusy(true); setError('');
     try {await fn()} catch(e) {setError(e instanceof Error?e.message:'Bağlantı hatası')} finally {setBusy(false)}
@@ -55,7 +60,7 @@ export function Account({children}:{children:ReactNode}) {
       <button disabled={busy} onClick={()=>action(async()=>{
         const issued=await request('auth/keys','POST');setToken(issued.token);setKeys(await request('auth/keys'));
       })}>Anahtar oluştur</button>
-      {token && <div role="status"><p>Şimdi kopyala. Bu anahtarı tekrar gösteremeyiz.</p><code>{token}</code> <button className="secondary" onClick={()=>setToken('')}>Gizle</button></div>}
+      {token && <div role="status"><p>Sunucunda IFA_API_KEY olarak sakla. Yalnızca bir kez gösterilir.</p><code>{token}</code> <button className="secondary" onClick={()=>setToken('')}>Gizle</button></div>}
       {keys.map(k=><p key={k.id}>{k.id.slice(0,8)} · {k.created} UTC <button className="secondary" disabled={busy} onClick={()=>action(async()=>{
         await request('auth/keys/'+k.id,'DELETE'); setKeys(keys.filter(x=>x.id!==k.id));setToken('');
       })}>İptal et</button></p>)}
@@ -69,5 +74,8 @@ export function Account({children}:{children:ReactNode}) {
       })}>Makale örneğini hesabımda yayımla</button>
       {workflow && <p>Workflow ID <code>{workflow}</code> · v1.0.0</p>}
     </details>{warning}
-  </dialog></div>{children}</>;
+  </dialog></div>
+  <KeyAccess.Provider value={{ready,hasKey:keys.length>0,open:()=>dialog.current?.showModal()}}>
+    {children}
+  </KeyAccess.Provider></>;
 }

@@ -1,0 +1,56 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/language",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/language",
+      "title": "language",
+      "description": "language (deterministic)",
+      "executionMode": "deterministic",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language"
+        ],
+        "properties": {
+          "language": {
+            "enum": [
+              "tr",
+              "en",
+              "und"
+            ],
+            "type": "string",
+            "maxLength": 32768
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "text": "Ankara"
+          },
+          "output": {
+            "language": "und"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { registryCall } from "../shared/registry-soap.js";
 import { Router } from "express";
 import { registryHeaders } from "../shared/registry-access.js";
 
@@ -10,11 +11,9 @@ export function registryGateway(registryOrigin: string, store: PersonalStore) {
     if (id ? req.method !== "PATCH" || !/^[a-f0-9-]{36}$/.test(String(id)) : !["GET","POST"].includes(req.method))
       return res.sendStatus(405);
     try {
-      const upstream = await fetch(new URL("/v1/agents"+(id?"/"+id:""),registryOrigin),{
-        method:req.method, headers:{"Content-Type":"application/json",...registryHeaders(res.locals.owner)},
-        body:req.method==="GET"?undefined:JSON.stringify(req.body),redirect:"error",signal:AbortSignal.timeout(6000)
-      });
-      if (!upstream.headers.get("content-type")?.includes("application/json")) return res.status(upstream.status).json({error:"registry_rejected"});
+      const action = id ? "SetVisibility" : req.method==="POST" ? "RegisterAgent" : "DiscoverAgents";
+      const fields = id ? {id,visibility:req.body?.visibility} : req.method==="POST" ? req.body??{} : {};
+      const upstream = await registryCall(registryOrigin,action,fields,registryHeaders(res.locals.owner),AbortSignal.timeout(6000));
       const data = await upstream.json();
       if (req.method === "GET" && upstream.ok) {
         data.warnings = store.workflows(res.locals.owner).pins().filter(pin =>

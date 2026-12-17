@@ -6,14 +6,14 @@ import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const dockerSkills = ['language', 'keywords', 'summary', 'statistics'] as const;
+const dockerSkills = ['language', 'keywords', 'summary', 'statistics', 'wikipedia'] as const;
 const allSkills = [...dockerSkills, 'translate'] as const;
 type Skill = typeof allSkills[number];
-const labels: Record<string, string> = { translate: 'İngilizceden Türkçeye çeviri', languageModel: 'İkinci dil kontrolü · LLM', waiting: 'Önceki adım bekleniyor', skipped: 'Atlandı', language: 'Dil tespiti', keywords: 'Anahtar kelimeler', summary: 'Kısa özet', statistics: 'Metin istatistikleri', running: 'Çalışıyor', discovering: 'Uzman aranıyor', working: 'İşleniyor', completed: 'Tamamlandı', partial: 'Kısmi sonuç', failed: 'Başarısız', unknown: 'Durum belirsiz' };
+const labels: Record<string, string> = { weather:'Hava durumu', wikipedia:'Wikipedia', translate: 'İngilizceden Türkçeye çeviri', languageModel: 'İkinci dil kontrolü · LLM', waiting: 'Önceki adım bekleniyor', skipped: 'Atlandı', language: 'Dil tespiti', keywords: 'Anahtar kelimeler', summary: 'Kısa özet', statistics: 'Metin istatistikleri', running: 'Çalışıyor', discovering: 'Uzman aranıyor', working: 'İşleniyor', completed: 'Tamamlandı', partial: 'Kısmi sonuç', failed: 'Başarısız', unknown: 'Durum belirsiz' };
 interface Agent { mine?: boolean; visibility?: string; privateAt?: number; id: string; name: string; profiles: string[] }
-interface Child { stepId?: string; skill: Skill | "languageModel"; state: string; selectedAgent?: { name: string }; selectionReason?: string; error?: string; output?: { mode: string; output: Metrics & { text?: string; language?: string; keywords?: string[]; summary?: string; words?: number; sentences?: number; characters?: number } } }
+interface Child { stepId?: string; skill: Skill | "dynamic" | "weather" | "languageModel" | "composite"; state: string; selectedAgent?: { name: string }; selectionReason?: string; error?: string; output?: { mode: string; output: Metrics & { title?: string; source?: string; text?: string; language?: string; keywords?: string[]; summary?: string; words?: number; sentences?: number; characters?: number } } }
 interface Job { id: string; status: string; revision: number; children: Child[] }
-const errorLabels: Record<string, string> = { language_unresolved: 'Türkçe veya İngilizce olduğu doğrulanamadı. Daha açık bir metin deneyin.', dependency_failed: 'Önceki adım başarısız oldu.', step_failed: 'Adım tamamlanamadı.', translation_unavailable: 'Çeviri alınamadı.', no_provider: 'Bu beceri için izinli sağlayıcı bulunamadı.', provider_failed: 'Uzman görevi tamamlayamadı.', discovery_failed: 'Registry’ye ulaşılamadı veya yanıt alınamadı.', deadline_exceeded: 'Bekleme süresi doldu; uzak görev devam ediyor olabilir.', personal_restarted: 'Personal yeniden başladı; uzak görev otomatik tekrar gönderilmedi.', execution_unknown: 'Bağlantı nedeniyle son durum belirlenemedi.' };
+const errorLabels: Record<string, string> = { llm_unavailable:"Model erişimi yapılandırılmamış.", language_unresolved: 'Türkçe veya İngilizce olduğu doğrulanamadı. Daha açık bir metin deneyin.', missing_optional_input:'İsteğe bağlı girdi verilmedi.', dependency_failed: 'Önceki adım başarısız oldu.', step_failed: 'Adım tamamlanamadı.', translation_unavailable: 'Çeviri alınamadı.', providers_unavailable: 'Uygun uzmanlar geçici olarak devre dışı. Biraz sonra tekrar dene.', no_provider: 'Bu beceri için izinli sağlayıcı bulunamadı.', provider_failed: 'Uzman görevi tamamlayamadı.', discovery_failed: 'Registry’ye ulaşılamadı veya yanıt alınamadı.', deadline_exceeded: 'Bekleme süresi doldu; uzak görev devam ediyor olabilir.', personal_restarted: 'Personal yeniden başladı; uzak görev otomatik tekrar gönderilmedi.', execution_unknown: 'Bağlantı nedeniyle son durum belirlenemedi.' };
 async function jsonResponse(response: Response) {
   const body = await response.json();
   if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
@@ -24,7 +24,7 @@ function App() {
   const studio=page==='Akışlar';
   const directory=page==='Uzmanlar';
   const [text, setText] = useState('Bugün hava güzel. Robot ve sensör birlikte çalışıyor. Sensör sıcaklığı ölçüyor. Robot verileri kaydediyor.');
-  const [skills, setSkills] = useState<Skill[]>([...dockerSkills]);
+  const [skills, setSkills] = useState<Skill[]>([...dockerSkills].filter(s=>s!=='wikipedia'));
   const [article, setArticle] = useState(false);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [registryError, setRegistryError] = useState('');
@@ -88,7 +88,7 @@ function App() {
     return () => stream.current?.abort();
   }, []);
 
-  const canTranslate = agents.some(agent => agent.profiles.includes('text-translate-en-tr.v1'));
+  const canTranslate = agents.some(agent => agent.profiles.includes('ifa-demo/translate'));
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('');
     const body = JSON.stringify(article ? { text, workflow: 'article-analysis' } : { text, skills: [...skills].sort() });
@@ -134,6 +134,7 @@ function App() {
         {canTranslate && <label className="check"><input type="checkbox" disabled={locked} checked={article} onChange={e => setArticle(e.target.checked)}/>Makale analizi</label>}
         {article ? <p>Dil tespiti → gerekirse ikinci kontrol → yalnızca İngilizce için çeviri → özet ve anahtar kelimeler</p> :
         <fieldset disabled={locked}><legend>Uzmanlıklar</legend>{(canTranslate ? allSkills : dockerSkills).map(skill => <label className="check" key={skill}><input type="checkbox" checked={skills.includes(skill)} onChange={e => setSkills(current => e.target.checked ? [...current, skill] : current.filter(item => item !== skill))}/>{labels[skill]}</label>)}</fieldset>}
+        {!article && skills.includes('wikipedia') && <small>Madde başlığı Türkçe Wikipedia’ya gönderilir. Örnek: Nikola Tesla</small>}
         <button disabled={locked || (article ? !canTranslate : !skills.length) || !text.trim()}>{busy ? 'Gönderiliyor…' : 'Görevi başlat'}</button>
         {job && job.status !== 'running' && <button className="secondary" type="button" onClick={() => { stream.current?.abort(); pending.current = null; setJob(null); sessionStorage.removeItem('ifa-job'); setConnection('Henüz görev yok'); }}>Yeni görev hazırla</button>}
       </form>
@@ -144,15 +145,22 @@ function App() {
       {!job ? <div className="empty">Henüz sonuç yok.</div> : <>
         {job.status==='running' && <button type="button" className="secondary" onClick={()=>void follow(job.id)}>Yeniden bağlan</button>}
         <details><summary>Görev bilgileri</summary><code>{job.id}</code><small>{connection}</small></details>
-        {job.children.map(child => <article key={child.stepId ?? child.skill} className="result"><div className="job-title"><h3>{labels[child.skill]} </h3>{child.state!=='completed'&&<span className="badge">{labels[child.state] ?? child.state}</span>}</div>
+        {job.children.map(child => <article key={child.stepId ?? child.skill} className="result"><div className="job-title"><h3>{child.skill==='dynamic'?child.selectedAgent?.name??child.stepId:child.skill==='composite'?child.selectedAgent?.name:labels[child.skill]} </h3>{child.state!=='completed'&&<span className="badge">{labels[child.state] ?? child.state}</span>}</div>
           {child.state==='skipped'&&!child.error&&<small>Metin zaten Türkçe.</small>}
           {child.error && <p className="error">{errorLabels[child.error] ?? child.error}</p>}
-          {child.output && <>{child.output.mode==='fixture'&&<small>Örnek çıktı</small>}
+          {(child.skill==='composite'||child.skill==='dynamic')&&child.output&&<>
+            {child.output.mode==='fixture'&&<small>Örnek çıktı</small>}
+            {child.skill==='dynamic'&&<small>{child.output.mode==='model'?'Model kullanıldı':child.output.mode==='deterministic'?'Algoritma':'Harici servis'}</small>}
+            {Object.entries(child.output.output).map(([key,value])=><p className="answer" key={key}>{key} · {typeof value==='object'?JSON.stringify(value):String(value)}</p>)}
+          </>}
+          {child.skill!=='composite'&&child.skill!=='dynamic'&&child.output && <>{child.output.mode==='fixture'&&<small>Örnek çıktı</small>}
             {child.output.output.language && <p className="answer">{{ tr: 'Türkçe', en: 'İngilizce', und: 'Dil belirlenemedi' }[child.output.output.language] ?? child.output.output.language}</p>}
             {child.output.output.keywords && <p className="answer">{child.output.output.keywords.join(' · ') || 'Anahtar kelime bulunamadı.'}</p>}
             {child.output.output.words !== undefined && <p className="answer">
               {child.output.output.words} kelime · {child.output.output.sentences} cümle · {child.output.output.characters} karakter (boşluklar dahil)
             </p>}
+            {child.skill==='weather' && <small><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo · Günlük en düşük / en yüksek</a></small>}
+            {child.skill==='wikipedia' && <small><a href={child.output.output.source} target="_blank" rel="noreferrer">{child.output.output.title} · Vikipedi katkıda bulunanları</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · Girişten alıntı</small>}
             {child.output.output.text && <p className="answer">{child.output.output.text}</p>}
             {child.output.output.summary && <p className="answer">{child.output.output.summary}</p>}
             {child.skill === "languageModel" ? <small>{child.output.output.model}</small> : child.output.output.model && <ModelDecision {...child.output.output} />}</>}
@@ -174,7 +182,7 @@ function App() {
       )}>Docker uzmanlarını kaydet</button>
       <form className="registration" onSubmit={event => { event.preventDefault(); void register([cardUrl]); }}><label className="check"><input type="checkbox" checked={privateAgent} onChange={e=>setPrivateAgent(e.target.checked)}/>Yeni agent yalnızca bana görünsün</label><label htmlFor="card">Agent Card adresi</label><div><input id="card" type="url" required placeholder="http://language:4000/.well-known/agent-card.json" value={cardUrl} onChange={e => setCardUrl(e.target.value)}/><button disabled={registryBusy}>Kaydet / güncelle</button></div></form>
       <small>Yerel demo için ek kart <code>http://127.0.0.1:4107/.well-known/agent-card.json</code></small>
-      <small>Docker’da servis adını (language, keywords, summary, statistics); yerel çalışmada 127.0.0.1 ve uzmanın portunu kullanın.</small>
+      <small>Docker’da servis adını (language, keywords, summary, statistics, wikipedia); yerel çalışmada 127.0.0.1 ve uzmanın portunu kullanın.</small>
     </details></section>
   </main></>;
 }

@@ -2,6 +2,11 @@
 // sınırlar) önceden şema ile doğrulanmış kabul edilir; burada adımlar arası ilişki
 // ve güvenli referans kuralları denetlenir. Çalışma anı bağımlılığı yoktur.
 
+export type Parameter = {name:string; type:"string"|"number"|"boolean"; required:boolean};
+export const validName = (name:string) => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name)
+  && !["prototype","constructor"].includes(name);
+
+
 export const WORKFLOW_VERSION = "ifa-workflow.v1";
 export const MAX_STEPS = 16;
 export const MAX_POINTER_LENGTH = 256;
@@ -13,11 +18,14 @@ export type InputSource =
   | { source: "step"; step: string; pointer: string };
 export interface WorkflowStep {
   id: string;
+  llmPolicy?: "auto"|"never"|"always";
   agentId?: string;
   capability: CapabilityRef;
   requires: { sideEffects: "none" };
   input: Record<string, InputSource>;
   outputs: string[];
+  exports?: string[];
+  aliases?: Record<string,string>;
   budget: { timeoutMs: number; maxOutputBytes: number };
   required: boolean;
 }
@@ -26,11 +34,12 @@ export interface WorkflowDefinition {
   id: string;
   version: string;
   title: string;
+  parameters?: Parameter[];
   steps: WorkflowStep[];
 }
 
 export type WorkflowIssueCode =
-  | "duplicate_step" | "unknown_step" | "self_reference" | "cycle" | "missing_step_ref" | "unexpected_step_ref"
+  | "invalid_parameter" | "invalid_alias" | "duplicate_step" | "unknown_step" | "self_reference" | "cycle" | "missing_step_ref" | "unexpected_step_ref"
   | "invalid_pointer" | "unsafe_pointer" | "unknown_source_field" | "required_depends_on_optional";
 export interface WorkflowIssue { code: WorkflowIssueCode; path: string; detail?: string }
 
@@ -70,6 +79,12 @@ function checkPointer(pointer: string, path: string, issues: WorkflowIssue[]): s
  */
 export function checkWorkflow(workflow: WorkflowDefinition): { issues: WorkflowIssue[]; order?: string[] } {
   const issues: WorkflowIssue[] = [];
+  const names = new Set<string>();
+  workflow.parameters?.forEach(({name},i)=>{
+    if(!validName(name)||names.has(name)) issues.push({code:"invalid_parameter",path:`/parameters/${i}`});
+    names.add(name);
+  });
+  const used = new Set<string>();
   const steps = new Map<string, WorkflowStep>();
   workflow.steps.forEach((step, index) => {
     if (steps.has(step.id)) issues.push({ code: "duplicate_step", path: `/steps/${index}/id`, detail: step.id });
@@ -78,18 +93,35 @@ export function checkWorkflow(workflow: WorkflowDefinition): { issues: WorkflowI
 
   const outputs = new Map<string, string[][]>();
   workflow.steps.forEach((step, index) => {
+    const aliases=step.aliases??{};
+    const keys=(step.exports??[]).map(pointer=>aliases[pointer]??pointer.slice(1));
+    if(Object.keys(aliases).some(p=>!step.exports?.includes(p)) || keys.some(k=>!validName(k)) || new Set(keys).size!==keys.length)
+      issues.push({code:"invalid_alias",path:`/steps/${index}/aliases`});
+    step.exports?.forEach((field, position) => {
+      const path = `/steps/${index}/exports/${position}`;
+      if (checkPointer(field,path,issues) && !step.outputs.includes(field))
+        issues.push({ code: "unknown_source_field", path, detail: field });
+    });
     const valid = step.outputs.map((pointer, o) => checkPointer(pointer, `/steps/${index}/outputs/${o}`, issues)).filter(Boolean) as string[][];
     if (!outputs.has(step.id)) outputs.set(step.id, valid);
   });
 
   const dependsOn = new Map<string, Set<string>>();
   workflow.steps.forEach((step, index) => {
+    if(workflow.parameters && step.required && Object.values(step.input).every(ref=>ref.source==="input")
+        && !workflow.parameters.some(p=>p.required&&Object.hasOwn(step.input,p.name)))
+      issues.push({code:"invalid_parameter",path:`/steps/${index}/input`});
     const deps = dependsOn.get(step.id) ?? new Set<string>();
     dependsOn.set(step.id, deps);
     for (const [field, mapping] of Object.entries(step.input)) {
       const path = `/steps/${index}/input/${field.replace(/~/g, "~0").replace(/\//g, "~1")}`;
       const segments = checkPointer(mapping.pointer, `${path}/pointer`, issues);
       if (mapping.source === "input") {
+        if(workflow.parameters){
+          const name=mapping.pointer.slice(1);
+          if(!names.has(name) || field!==name) issues.push({code:"invalid_parameter",path});
+          used.add(name);
+        }
         if ("step" in mapping) issues.push({ code: "unexpected_step_ref", path: `${path}/step` });
         continue;
       }
@@ -109,6 +141,7 @@ export function checkWorkflow(workflow: WorkflowDefinition): { issues: WorkflowI
     }
   });
 
+  for(const name of names) if(!used.has(name)) issues.push({code:"invalid_parameter",path:"/parameters",detail:name});
   const cycle = findCycle(workflow.steps.map(step => step.id), dependsOn);
   if (cycle) issues.push({ code: "cycle", path: "/steps", detail: cycle.join(" -> ") });
   if (issues.length) return { issues };
