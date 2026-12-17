@@ -11,7 +11,7 @@ kullanır; `mode` değişir. Fixture sonucu kalite başarısı sayılmaz.
 npm ci --ignore-scripts
 npm run build:services
 export MODEL_GATEWAY_TOKEN="$(openssl rand -hex 24)"
-MODEL_BACKEND=fixture node dist/services/model/server.js
+MODEL_BACKEND=fixture node dist/apps/model-gateway/server.js
 ```
 
 Gateway yalnız 127.0.0.1:4300 dinler. Token ekip/host ortamında secret olarak

@@ -2,10 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const express = require('express');
-const { FixtureBackend } = require('../dist/services/model/port.js');
-const { ModelQueue } = require('../dist/services/model/queue.js');
-const { OllamaBackend } = require('../dist/services/model/ollama.js');
-const { createModelApp } = require('../dist/services/model/server.js');
+const { FixtureBackend } = require('../dist/apps/model-gateway/port.js');
+const { ModelQueue } = require('../dist/apps/model-gateway/queue.js');
+const { OllamaBackend } = require('../dist/apps/model-gateway/ollama.js');
+const { createModelApp } = require('../dist/apps/model-gateway/server.js');
 const token = 'test-only-model-gateway-token';
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function listen(t, app) {
@@ -86,9 +86,37 @@ test('B08: iptali yoksayan fixture slotu erken bırakmaz; bekleyen iş kendi dea
   await pause(70); assert.equal(queue.status().active, false); assert.equal(queue.status().blocked, false);
 });
 test('B08: belirsiz backend ağ hatası otomatik retry/dispatch üretmez', async () => {
-  const { ModelError } = require('../dist/services/model/port.js');
+  const { ModelError } = require('../dist/apps/model-gateway/port.js');
   let calls = 0;
   const queue = new ModelQueue({ cancellationCertain: false, async generate() { calls++; throw new ModelError('backend_outcome_unknown'); } });
   const results = await Promise.allSettled([queue.submit({ prompt: 'a' }), queue.submit({ prompt: 'b' })]);
   assert.deepEqual(results.map(r => r.reason.code), ['backend_outcome_unknown', 'backend_reconciliation_required']); assert.equal(calls, 1);
+});
+
+test('summary selection favors reliability, applies priorities and supports manual choice', () => {
+  const { selectModel } = require('../dist/apps/model-gateway/selector.js');
+  const rows = [{model:'quick', ms:100, success:1, coverage:0.2},
+    {model:'full', ms:200, success:1, coverage:1}, {model:'unstable',ms:10,success:0.5,coverage:1}];
+  assert.equal(selectModel(rows).model,'full');
+  assert.equal(selectModel(rows,'fast').model,'quick');
+  assert.equal(selectModel(rows,'quality').model,'full');
+  assert.equal(selectModel(rows,'balanced','quick').model,'quick');
+  assert.throws(()=>selectModel(rows,'balanced','missing'), /model_unavailable/);
+});
+
+test('Gateway allows measured agent preferences only and preserves automatic fallback', async t => {
+  const { measuredBackend } = require('../dist/apps/model-gateway/server.js');
+  const rows = ['quick','other','failed'].map((model,i)=>({model, ms:100+i, success:i===2?0:1, coverage:1, digest:'a'.repeat(64)}));
+  const {backend, allowed} = measuredBackend(rows);
+  t.mock.method(OllamaBackend.prototype,'generate',async function(){ return {model:{name:this.config.model}} });
+  const base = await listen(t,createModelApp(backend,token,{allowed}));
+  const send = model => fetch(base+'/v1/generate',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({prompt:'test',model})});
+  for (const model of ['failed','unknown',null]) assert.equal((await send(model)).status,400);
+  const manual = await (await send('other')).json();
+  assert.equal(manual.model.name,'other');
+  assert.equal(manual.selection.policy,'agent');
+  assert.equal(manual.selection.candidates.length,2);
+  const auto = await (await send()).json();
+  assert.equal(auto.model.name,'quick');
+  assert.equal(auto.selection.policy,'balanced');
 });

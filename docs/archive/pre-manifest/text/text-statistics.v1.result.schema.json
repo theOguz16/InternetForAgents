@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "mode",
+    "output"
+  ],
+  "properties": {
+    "profile": {
+      "const": "text-statistics.v1"
+    },
+    "mode": {
+      "enum": [
+        "fixture",
+        "deterministic",
+        "model"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "words",
+        "sentences",
+        "characters"
+      ],
+      "properties": {
+        "words": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8000
+        },
+        "sentences": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8000
+        },
+        "characters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8000
+        }
+      }
+    }
+  }
+}

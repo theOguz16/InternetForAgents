@@ -11,3 +11,4 @@ dist/
 
 # Yerel görev verileri
 .data/
+packages/agent-sdk/runtime/

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "mode",
+    "output"
+  ],
+  "properties": {
+    "profile": {
+      "const": "text-wikipedia.v1"
+    },
+    "mode": {
+      "const": "external"
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "title",
+        "source"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://tr[.]wikipedia[.]org/[?]curid=[0-9]+$"
+        }
+      }
+    }
+  }
+}

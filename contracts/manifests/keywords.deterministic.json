@@ -1,0 +1,59 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/keywords",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/keywords",
+      "title": "keywords",
+      "description": "keywords (deterministic)",
+      "executionMode": "deterministic",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keywords"
+        ],
+        "properties": {
+          "keywords": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "text": "Ankara"
+          },
+          "output": {
+            "keywords": [
+              "ankara"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

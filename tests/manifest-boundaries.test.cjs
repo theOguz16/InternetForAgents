@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { once } = require('node:events');
 const Ajv = require('ajv');
-const { validateManifest, ManifestError } = require('../dist/services/capabilities/manifest.js');
+const { validateManifest, ManifestError } = require('../dist/packages/capabilities/manifest.js');
 const original = require('../examples/manifests/text-length.json');
 const copy = () => structuredClone(original);
 const validate = m => validateManifest(m, m.capabilities.map(c => c.skillId));

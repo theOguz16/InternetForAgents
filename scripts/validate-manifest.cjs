@@ -1,6 +1,6 @@
 const { readFileSync, realpathSync, statSync } = require('node:fs');
 const { resolve, relative, isAbsolute, extname, sep } = require('node:path');
-const { validateManifest, capabilityDigest } = require('../dist/services/capabilities/manifest.js');
+const { validateManifest, capabilityDigest } = require('../dist/packages/capabilities/manifest.js');
 try {
   const inputPath = process.argv[2];
   const skillIds = process.argv.slice(3);

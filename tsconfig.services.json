@@ -3,6 +3,7 @@
     "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "resolveJsonModule": true,
     "strict": true,
     "esModuleInterop": true,
     "outDir": "dist",
@@ -10,6 +11,9 @@
     "skipLibCheck": true
   },
   "include": [
-    "services/**/*.ts"
+    "apps/**/*.ts", "agents/**/*.ts", "packages/shared/**/*.ts", "packages/capabilities/**/*.ts"
+  ],
+  "exclude": [
+    "apps/web"
   ]
 }

@@ -1,0 +1,94 @@
+{
+  "workflowVersion": "ifa-workflow.v1",
+  "id": "ifa-demo/wikipedia",
+  "version": "1.0.0",
+  "title": "Wikipedia araştırması",
+  "steps": [
+    {
+      "id": "wikipedia",
+      "capability": {
+        "id": "ifa-demo/wikipedia",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "input",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/text",
+        "/title",
+        "/source"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/title",
+        "/source"
+      ]
+    },
+    {
+      "id": "summary",
+      "capability": {
+        "id": "ifa-demo/summary",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "step",
+          "step": "wikipedia",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/summary"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/summary"
+      ]
+    },
+    {
+      "id": "keywords",
+      "capability": {
+        "id": "ifa-demo/keywords",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "step",
+          "step": "wikipedia",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/keywords"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/keywords"
+      ]
+    }
+  ]
+}
