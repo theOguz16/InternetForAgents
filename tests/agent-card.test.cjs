@@ -2,9 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { once } = require('node:events');
-const { validateRegistryCard, CardValidationError } = require('../dist/services/capabilities/agent-card.js');
-const { registryRouter } = require('../dist/services/registry/router.js');
-const { RegistryStore } = require('../dist/services/registry/store.js');
+const { validateRegistryCard, CardValidationError } = require('../dist/packages/capabilities/agent-card.js');
+const { registryRouter } = require('../dist/apps/registry/router.js');
+const { RegistryStore } = require('../dist/apps/registry/store.js');
 const originalManifest = require('../examples/manifests/text-length.json');
 function card(base) {
   return { name: 'Example', capabilities: { streaming: true }, skills: [{ id: 'text-length', name: 'Length', description: 'Count code points', tags: ['text'] }], supportedInterfaces: [{ url: `${base}/a2a`, protocolBinding: 'JSONRPC', protocolVersion: '1.0' }] };

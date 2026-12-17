@@ -2,9 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { parseWorkflow } = require('../dist/services/personal/application/workflow-definition.js');
-const { pointerSegments } = require('../dist/services/personal/domain/workflow.js');
-const { workflowSchema } = require('../dist/services/shared/workflow-contract.js');
+const { parseWorkflow } = require('../dist/apps/personal-agent/application/workflow-definition.js');
+const { pointerSegments } = require('../dist/apps/personal-agent/domain/workflow.js');
+const { workflowSchema } = require('../dist/packages/shared/workflow-contract.js');
 
 const root = join(__dirname, '..');
 const example = JSON.parse(readFileSync(join(root, 'examples', 'workflows', 'code-review-tests.json'), 'utf8'));
@@ -89,7 +89,7 @@ test('D02: yayımlanan şema dosyası çalışma anı tanımıyla aynı; domain 
   const { $schema, $id, ...rest } = published;
   assert.equal($schema, 'http://json-schema.org/draft-07/schema#');
   assert.deepEqual(rest, JSON.parse(JSON.stringify(workflowSchema)));
-  const domain = readFileSync(join(root, 'services', 'personal', 'domain', 'workflow.ts'), 'utf8');
+  const domain = readFileSync(join(root, 'apps', 'personal-agent', 'domain', 'workflow.ts'), 'utf8');
   assert.equal(/^\s*import\s/m.test(domain), false, 'workflow domain hiçbir şey import etmez');
 });
 
@@ -103,7 +103,7 @@ test('Makale örneği: iki tüketici de doğrudan çeviri çıktısını okur', 
   }
 });
 
-const { compileWorkflow } = require('../dist/services/personal/application/workflow-executor.js');
+const { compileWorkflow } = require('../dist/apps/personal-agent/application/workflow-executor.js');
 const graph = () => wf([
   step('f',{left:fromStep('d'),right:fromStep('e')}),
   step('e',{x:fromStep('c')}), step('d',{x:fromStep('b')}),
@@ -153,7 +153,7 @@ test('API çıktısı yalnız adımın ilan ettiği alanlardan seçilir',()=>{
 });
 
 test('İsteğe bağlı alt adımın hatası yalnızca kendi çıktısını kaldırır', async ()=>{
-  const {preparePublished,workflowStatus}=require('../dist/services/personal/application/published.js');
+  const {preparePublished,workflowStatus}=require('../dist/apps/personal-agent/application/published.js');
   const flow=structuredClone(require('../examples/workflows/article-analysis.json'));
   const [translate,summary,keywords]=flow.steps;
   keywords.required=false;

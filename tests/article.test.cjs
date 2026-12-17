@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {runArticle, articleSkills} = require('../dist/services/personal/application/article.js');
-const {profiles, validResult} = require('../dist/services/shared/contracts.js');
+const {runArticle, articleSkills} = require('../dist/apps/personal-agent/application/article.js');
+const {profiles, validResult} = require('../dist/packages/shared/contracts.js');
 const children = () => articleSkills.map(skill => ({skill, state:'waiting'}));
 
 test('Çeviri tamamlanınca iki uzman aynı Türkçe çıktıyı paralel alır', async () => {

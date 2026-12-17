@@ -23,7 +23,7 @@ CLI kartın gerçek skill ID’lerini argüman olarak bekler; agent sunucusu ba�
 
 ## Kalan sınırlar
 
-Editör erişilebilir yetenekleri kimlik ve sürüme göre gruplar. Yeni bir akışta Toplama seçildiğinde [örnek agentın](../../examples/math-agent/server.mjs) manifestinden iki sayı alanı ve `sum` çıktısı oluşturulur. Personal yayın sırasında alan eşlemelerini, çalıştırırken çağrı ve sonucu doğrular.
+Editör erişilebilir yetenekleri kimlik ve sürüme göre gruplar. Yeni bir akışta Toplama seçildiğinde [örnek agentın](../../agents/math/server.mjs) manifestinden iki sayı alanı ve `sum` çıktısı oluşturulur. Personal yayın sırasında alan eşlemelerini, çalıştırırken çağrı ve sonucu doğrular.
 
 Editör 1–16 adet metin, sayı veya boolean girdisi ve en fazla 16 üst düzey çıktı alanı destekler. Adımlar arası bağlantılar metin taşır. `workflow/` ad alanı alt akışlara ayrılmıştır. Yeni bir sunucu adresi Registry ve Personal izin listesinde bulunmalıdır. [Çağrı sözleşmesi](../architecture/text-profiles.md)
 

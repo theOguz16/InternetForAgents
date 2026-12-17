@@ -1,6 +1,6 @@
 # B03 — Registry Agent Card doğrulaması
 
-Issue #3; implementation `services/capabilities/agent-card.ts`. Ağdan gelen JSON `unknown` olarak alınır; Registry'nin tükettiği `name`, `skillIds`, `endpoint` alanlarına doğrulanmış projection üretilir. Router'daki kart `any` kullanımı kaldırıldı. Bu sınırlı Registry kabul politikasıdır; tüm A2A alanlarının doğrulandığı iddiası değildir.
+Issue #3; implementation `packages/capabilities/agent-card.ts`. Ağdan gelen JSON `unknown` olarak alınır; Registry'nin tükettiği `name`, `skillIds`, `endpoint` alanlarına doğrulanmış projection üretilir. Router'daki kart `any` kullanımı kaldırıldı. Bu sınırlı Registry kabul politikasıdır; tüm A2A alanlarının doğrulandığı iddiası değildir.
 
 ## Kurallar
 

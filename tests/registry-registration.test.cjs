@@ -2,16 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const express = require('express');
-const { registryRouter } = require('../dist/services/registry/router.js');
-const { RegistryStore } = require('../dist/services/registry/store.js');
+const { registryRouter } = require('../dist/apps/registry/router.js');
+const { RegistryStore } = require('../dist/apps/registry/store.js');
 const {
   parseRegistrationRequest,
   createManifestRegistration,
   matchesProfileFilter,
   isManifestEntry,
   RegistrationRequestError,
-} = require('../dist/services/registry/registration.js');
-const { CardValidationError } = require('../dist/services/capabilities/agent-card.js');
+} = require('../dist/apps/registry/registration.js');
+const { CardValidationError } = require('../dist/packages/capabilities/agent-card.js');
 
 function customManifest() {
   return {

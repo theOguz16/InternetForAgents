@@ -1,6 +1,6 @@
 # B04 — Manifest sınırları ve mesaj şemaları
 
-Issue #2. Uygulama: `services/capabilities/manifest.ts`; kabul kanıtları:
+Issue #2. Uygulama: `packages/capabilities/manifest.ts`; kabul kanıtları:
 `tests/manifest-boundaries.test.cjs`, mevcut `tests/manifest.test.cjs` ve
 `tests/agent-card.test.cjs`. S1.0 [kontrat](../stage-1/05-capability-contract.md),
 [TH03 kaynak tüketimi / TH sınırları](../stage-1/04-security.md) ve

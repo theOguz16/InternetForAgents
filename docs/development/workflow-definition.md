@@ -4,7 +4,7 @@ Tasarım tabanı: [S1.0 mimari › Deklaratif workflow](../stage-1/03-architectu
 
 ## Biçim
 
-Şema: [`schemas/ifa-workflow.v1.schema.json`](../../schemas/ifa-workflow.v1.schema.json) (`npm run export:contracts` ile `services/shared/workflow-contract.ts`'ten üretilir). Örnek: [`examples/workflows/code-review-tests.json`](../../examples/workflows/code-review-tests.json): generate → (review ‖ tests).
+Şema: [`schemas/ifa-workflow.v1.schema.json`](../../schemas/ifa-workflow.v1.schema.json) (`npm run export:contracts` ile `packages/shared/workflow-contract.ts`'ten üretilir). Örnek: [`examples/workflows/code-review-tests.json`](../../examples/workflows/code-review-tests.json): generate → (review ‖ tests).
 
 | Alan | Anlam |
 | --- | --- |
@@ -20,11 +20,11 @@ Alan eşlemeleri yalnız RFC 6901 JSON Pointer'dır (`""` tüm belge, `~0`/`~1` 
 
 ## Denetim sırası
 
-`parseWorkflow(value)` (`services/personal/application/workflow-definition.ts`):
+`parseWorkflow(value)` (`apps/personal-agent/application/workflow-definition.ts`):
 
 1. Boyut ≤ 64 KiB → `workflow_too_large`.
 2. Şema → `invalid_workflow` (+ `path`). Yapı bozuksa anlamsal denetime geçilmez.
-3. Anlam (`services/personal/domain/workflow.ts`, saf): `duplicate_step`, `unknown_step`, `self_reference`, `cycle` (bağımlılık yolu `a -> b -> a`), `missing_step_ref`, `unexpected_step_ref`, `invalid_pointer`, `unsafe_pointer`, `unknown_source_field` (kaynak adımın açmadığı alan), `required_depends_on_optional`.
+3. Anlam (`apps/personal-agent/domain/workflow.ts`, saf): `duplicate_step`, `unknown_step`, `self_reference`, `cycle` (bağımlılık yolu `a -> b -> a`), `missing_step_ref`, `unexpected_step_ref`, `invalid_pointer`, `unsafe_pointer`, `unknown_source_field` (kaynak adımın açmadığı alan), `required_depends_on_optional`.
 
 Başarıda topolojik sıra döner; aynı seviyedeki adımlar tanım sırasını korur. Bu sıra D03 executor'ının girdisidir.
 

@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {wikipedia}=require('../dist/services/wikipedia/handler.js');
-const {profiles,validResult}=require('../dist/services/shared/contracts.js');
-const {preparePublished}=require('../dist/services/personal/application/published.js');
+const {wikipedia}=require('../dist/agents/wikipedia/handler.js');
+const {profiles,validResult}=require('../dist/packages/shared/contracts.js');
+const {preparePublished}=require('../dist/apps/personal-agent/application/published.js');
 const page={title:'Nikola Tesla',ns:0,pageid:13283,extract:'Elektrik mühendisi ve mucit.'};
 const response=p=>Response.json({query:{pages:[p]}});
 
@@ -15,7 +15,7 @@ test('Wikipedia template passes the introduction to both specialists and exports
   const plan=preparePublished(require('../examples/workflows/wikipedia.json'));
   await plan.start(page.title,async(child,text)=>{
     if(child.skill!=='wikipedia') assert.equal(text,page.extract);
-    const handler=child.skill==='wikipedia'?agent:require('../dist/services/'+child.skill+'/handler.js').handler;
+    const handler=child.skill==='wikipedia'?agent:require('../dist/agents/'+child.skill+'/handler.js').handler;
     child.output=await handler.execute({text,profile:profiles[child.skill]});
     assert.ok(validResult(profiles[child.skill],child.output));
     child.state='completed';

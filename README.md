@@ -4,17 +4,24 @@ Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildi�
 
 ## Ders demosu
 
+Node.js 24 ile kökte `npm ci` çalıştır. Ollama açıkken ilk kurulumda `npm run benchmark:summary`, ardından `npm run demo:school` çalıştır. [Yerel arayüz](http://127.0.0.1:4002) hazır olduğunda Wikipedia araştırması şablonunu veya İndirim hesapla adımını seç. Bu komut indirim agentını da başlatır ve kaydeder.
+
+- `apps/` içindeki [Personal](apps/personal-agent/server.ts), [Registry](apps/registry/server.ts) ve [Model Gateway](apps/model-gateway/server.ts) kendi giriş noktalarına sahip. [Web](apps/web) arayüzünü Personal sunar.
+- `agents/` uzmanların kodunu içerir. Yerleşik uzmanlar [ortak sunucu](agents/server.ts) üzerinden, SDK örnekleri kendi server.mjs dosyalarıyla başlar.
+- `packages/` altında ortak kod, manifest denetimi ve SDK’lar bulunur. `schemas/` iletişim şemalarını, `contracts/manifests/` üretilen örnekleri içerir.
+
+
 VS Code’da [SOA.code-workspace](SOA.code-workspace) dosyasını aç. Terminalden `code SOA.code-workspace` de kullanabilirsin. Bu görünümde arşiv, eski görevler ve üretilen dosyalar gizlenir. Tüm dosyaları görmek için proje klasörünü doğrudan aç.
 
 | Nereden başlayayım? | Dosya |
 | --- | --- |
-| Kullanıcının akış oluşturduğu ekran | [Builder.tsx](web/src/Builder.tsx) |
-| İsteğin karşılandığı Node.js API | [Personal router](services/personal/router.ts) |
-| Sıralı ve paralel adımlar | [Workflow executor](services/personal/application/workflow-executor.ts) |
-| Sağlayıcı seçimi ve çağrı | [Orchestrator](services/personal/orchestrator.ts) · [SOAP keşfi](services/personal/integration/discovery.ts) · [A2A](services/personal/integration/a2a-client.ts) |
-| Kayıt ve model servisleri | [Registry](services/registry/application/registry.ts) · [gRPC Gateway](services/model/grpc.ts) |
+| Kullanıcının akış oluşturduğu ekran | [Builder.tsx](apps/web/src/Builder.tsx) |
+| İsteğin karşılandığı Node.js API | [Personal router](apps/personal-agent/router.ts) |
+| Sıralı ve paralel adımlar | [Workflow executor](apps/personal-agent/application/workflow-executor.ts) |
+| Sağlayıcı seçimi ve çağrı | [Orchestrator](apps/personal-agent/orchestrator.ts) · [SOAP keşfi](apps/personal-agent/integration/discovery.ts) · [A2A](apps/personal-agent/integration/a2a-client.ts) |
+| Kayıt ve model servisleri | [Registry](apps/registry/application/registry.ts) · [gRPC Gateway](apps/model-gateway/grpc.ts) |
 | Sunumda kullanılacak hazır akış | [Wikipedia → özet ve anahtar kelimeler](examples/workflows/wikipedia.json) |
-| Kendi agentını yazma ve yayımlanmış servis çağırma | [Agent SDK](packages/agent-sdk/README.md) · [İndirim örneği](examples/discount-agent/README.md) · [Tüketici SDK](packages/sdk/README.md) |
+| Kendi agentını yazma ve yayımlanmış servis çağırma | [Agent SDK](packages/agent-sdk/README.md) · [İndirim örneği](agents/discount/README.md) · [Tüketici SDK](packages/sdk/README.md) |
 
 [Altı katmanlı SOA ve sunum rehberi](docs/development/soa-layers.md) · [Kurulum](docs/team/local-setup.md) · [Mimari ve demo](docs/development/demo-ui.md) · [Geliştirme sırası](docs/team/tasks/README.md)
 
@@ -30,7 +37,7 @@ Node.js 24 ile proje kökünde `npm ci` çalıştır. Ardından aşağıdaki iki
 | Uzman → Model Gateway | gRPC | Model seçimi ve metin üretimi |
 | Model Gateway → Ollama | HTTP | Yerel model çağrısı |
 
-Yerel demoda [Registry WSDL](http://127.0.0.1:4001/v1/soap?wsdl) dört işlemi tanımlar. [Protobuf sözleşmesi](services/model/gateway.proto) tek bir Generate çağrısı tanımlar. gRPC yerel makineyle sınırlıdır ve token kullanır. Önceki Registry REST yolları ve Gateway HTTP arayüzü uyumluluk için korunur. Gateway iki protokol için aynı kuyruğu kullanır.
+Yerel demoda [Registry WSDL](http://127.0.0.1:4001/v1/soap?wsdl) dört işlemi tanımlar. [Protobuf sözleşmesi](apps/model-gateway/gateway.proto) tek bir Generate çağrısı tanımlar. gRPC yerel makineyle sınırlıdır ve token kullanır. Önceki Registry REST yolları ve Gateway HTTP arayüzü uyumluluk için korunur. Gateway iki protokol için aynı kuyruğu kullanır.
 
 ## Yerel LLM demosu
 
@@ -40,7 +47,7 @@ Ollama açıkken ilk kurulumda ve modelleri değiştirdiğinde `npm run benchmar
 
 Summary Agent, özet talimatını 4301 portundaki gRPC Model Gateway servisine gönderir. Gateway tek kuyruk kullanır ve Ollama model sürümünü doğrular. Arayüzde görünen süre kuyrukta beklemeyi de içerir. Çeviri ve ikinci dil kontrolü de Gateway kullanır.
 
-Summary Agent için `services/summary/.env` dosyasında `SUMMARY_MODEL=llama3.2:3b` ayarlayıp demoyu yeniden başlatabilirsin. Bu tercih Gateway varsayılanından önce gelir. Ölçümde başarılı olmayan modeller reddedilir. Boş bırakırsan Gateway varsayılanı kullanılır. Özet sonucunda seçim gerekçesi, test karşılaştırması ve isteğin kuyruk ve işlem süreleri görünür.
+Summary Agent için `agents/summary/.env` dosyasında `SUMMARY_MODEL=llama3.2:3b` ayarlayıp demoyu yeniden başlatabilirsin. Bu tercih Gateway varsayılanından önce gelir. Ölçümde başarılı olmayan modeller reddedilir. Boş bırakırsan Gateway varsayılanı kullanılır. Özet sonucunda seçim gerekçesi, test karşılaştırması ve isteğin kuyruk ve işlem süreleri görünür.
 
 Gateway otomatik seçimde önce teknik başarı oranı en yüksek modelleri alır. Eşitlikte varsayılan `balanced` ayarı anahtar kelime kapsaması ile göreli hızın (en kısa ortalama süre / modelin ortalama süresi) ortalamasını kullanır. İlk yükleme süresi ölçüme dahildir. Kelime kapsaması anlam doğruluğunu garanti etmez.
 
@@ -52,15 +59,15 @@ Gateway otomatik seçimde önce teknik başarı oranı en yüksek modelleri alı
 
 Yerel LLM demosunda **İngilizceden Türkçeye çeviri** seçeneği tek başına kullanılabilir. Normal modda seçilen her uzman kaynak metni alır. **Makale analizi** modunda kısa bir Türkçe veya İngilizce paragraf gir. Örneğin “Students built a robot. The robot measures water consumption.” Modelin 192 çıktı token sınırı yüzünden uzun çeviriler yarıda kesilip başarısız olabilir.
 
-1. [Çeviri agent’ı](services/translate/handler.ts) 4105 portunda çalışır. [Ortak istemci](services/shared/model-client.ts) üzerinden Gateway’e gider. İsteğe bağlı `services/translate/.env` dosyasında `TRANSLATE_MODEL` ile modeli seçebilirsin. Varsayılan seçim özet testine dayanır, çeviri kalitesini ölçmez.
-2. [Makale akışı](services/personal/application/article.ts) önce kural tabanlı dil tespitini çağırır. Yalnızca `und` gelirse 4106 portundaki ikinci uzman Gateway’e bir kez sorar. Modeli `services/language/.env` içindeki `LANGUAGE_MODEL` ile seçebilirsin. Sonuç yine belirsizse akış durur. İngilizce metin çevrilir, Türkçe metin doğrudan kullanılır. Ardından özet ve anahtar kelime isteklerini birlikte başlatır. Çeviri başarısızsa ikisini de atlar.
+1. [Çeviri agent’ı](agents/translate/handler.ts) 4105 portunda çalışır. [Ortak istemci](packages/shared/model-client.ts) üzerinden Gateway’e gider. İsteğe bağlı `agents/translate/.env` dosyasında `TRANSLATE_MODEL` ile modeli seçebilirsin. Varsayılan seçim özet testine dayanır, çeviri kalitesini ölçmez.
+2. [Makale akışı](apps/personal-agent/application/article.ts) önce kural tabanlı dil tespitini çağırır. Yalnızca `und` gelirse 4106 portundaki ikinci uzman Gateway’e bir kez sorar. Modeli `agents/language/.env` içindeki `LANGUAGE_MODEL` ile seçebilirsin. Sonuç yine belirsizse akış durur. İngilizce metin çevrilir, Türkçe metin doğrudan kullanılır. Ardından özet ve anahtar kelime isteklerini birlikte başlatır. Çeviri başarısızsa ikisini de atlar.
 3. [Testte](tests/article.test.cjs) iki tüketicinin aynı çeviriyle başladığını incele. Tamamen bağımsız çalışmaları için her birine ayrı bir görev gönderilir.
 
 `POST /v1/jobs` çağrısında benzersiz bir `Idempotency-Key` ve JSON gövdesi kullan. Tek çeviri için `{"skills":["translate"],"text":"Hello"}`, örnek akış için `{"workflow":"article-analysis","text":"Hello"}` gönder. Bu uç noktadaki hazır akış makale analizidir. Kaydedilen sürümler için aşağıdaki çalıştırma API’sini kullan. Docker demosu dört kural tabanlı uzmanla çalışmaya devam eder.
 
 ### Bağımlılığa göre yürütme
 
-[Motor](services/personal/application/workflow-executor.ts) JSON tanımını doğrular ve her adım için bir Promise oluşturur. Her adım yalnızca kendi `input` alanında referans verdiği sonuçları bekler. Bir dal hata verirse ona bağlı adımlar atlanır. Diğer dal çalışmaya devam eder. Dil seçimi ve Türkçe metinde çeviriyi atlama kararı makale akışına aittir.
+[Motor](apps/personal-agent/application/workflow-executor.ts) JSON tanımını doğrular ve her adım için bir Promise oluşturur. Her adım yalnızca kendi `input` alanında referans verdiği sonuçları bekler. Bir dal hata verirse ona bağlı adımlar atlanır. Diğer dal çalışmaya devam eder. Dil seçimi ve Türkçe metinde çeviriyi atlama kararı makale akışına aittir.
 
 `npm run build:services && node --test tests/workflow.test.cjs` ile altı adımlı [örneği](tests/workflow.test.cjs) dene. Test B’yi bekletir. E’nin başlayabildiğini, D ve F’nin beklediğini doğrular.
 
@@ -78,15 +85,15 @@ http://language:4000/.well-known/agent-card.json
 
 ## Ders 1 — Bir metnin yolculuğu
 
-1. [Web arayüzü](web/src/main.tsx) metni ve seçtiğin beceriyi Personal Agent’a gönderir.
-2. [Personal router](services/personal/router.ts) yeni bir iş açar. Her beceri için bir alt görev oluşturur.
-3. [Orchestrator](services/personal/orchestrator.ts) uygun uzmanı [Registry](services/registry/router.ts) üzerinden bulur. Registry uzmanların adreslerini tutar.
-4. Personal Agent metni doğrudan [dil uzmanına](services/language/handler.ts) A2A protokolüyle gönderir. [Dil algoritması](services/language/detect.ts) metni değerlendirir.
+1. [Web arayüzü](apps/web/src/main.tsx) metni ve seçtiğin beceriyi Personal Agent’a gönderir.
+2. [Personal router](apps/personal-agent/router.ts) yeni bir iş açar. Her beceri için bir alt görev oluşturur.
+3. [Orchestrator](apps/personal-agent/orchestrator.ts) uygun uzmanı [Registry](apps/registry/router.ts) üzerinden bulur. Registry uzmanların adreslerini tutar.
+4. Personal Agent metni doğrudan [dil uzmanına](agents/language/handler.ts) A2A protokolüyle gönderir. [Dil algoritması](agents/language/detect.ts) metni değerlendirir.
 5. Personal Agent ilerlemeyi ve sonucu arayüze iletir. SSE sayesinde tarayıcı, sayfayı yenilemeden güncellemeleri alır.
 
-İkinci denemede [anahtar kelime uzmanını](services/keywords/handler.ts) da kaydet ve iki beceriyi birlikte seç. Aynı işin içinde iki alt görev göreceksin. Özet uzmanı, cümleler arasında ortak sözcükleri sayarak metinden tek bir cümle seçer. Eşitlikte ilkini kullanır.
+İkinci denemede [anahtar kelime uzmanını](agents/keywords/handler.ts) da kaydet ve iki beceriyi birlikte seç. Aynı işin içinde iki alt görev göreceksin. Özet uzmanı, cümleler arasında ortak sözcükleri sayarak metinden tek bir cümle seçer. Eşitlikte ilkini kullanır.
 
-[Metin istatistikleri uzmanı](services/statistics/handler.ts) kelimeleri, harf veya rakam içeren cümleleri ve boşluklar dahil görünen karakterleri sayar. Docker kartı `http://statistics:4000/.well-known/agent-card.json`, yerel portu 4104. Eski kurulumda uzmanları tekrar kaydet.
+[Metin istatistikleri uzmanı](agents/statistics/handler.ts) kelimeleri, harf veya rakam içeren cümleleri ve boşluklar dahil görünen karakterleri sayar. Docker kartı `http://statistics:4000/.well-known/agent-card.json`, yerel portu 4104. Eski kurulumda uzmanları tekrar kaydet.
 
 ## İsteğe bağlı gelecek çalışmalar
 
@@ -158,7 +165,7 @@ Yayımda ve çalıştırma öncesinde aynı çağrı zincirinde bir akış kimli
 
 Yerel demoda **Akışlarım → Şablonlar → Wikipedia araştırması** seçeneğini aç. Örneğin “Nikola Tesla” yaz, kaydet, yayımla ve çalıştır. [Örnek akış](examples/workflows/wikipedia.json) Türkçe Vikipedi girişini paralel olarak özetleme ve anahtar kelime uzmanlarına gönderir. API sonucunda madde başlığı, kaynak bağlantısı, özet ve anahtar kelimeler bulunur.
 
-[Wikipedia agentı](services/wikipedia/handler.ts) 4108 portunda çalışır. MediaWiki Action API üzerinden tek bir Türkçe madde başlığı sorgular. Girdi Wikipedia’ya gönderildiği için özel metin kullanma. İnternet erişimi gerekir. Başlık en fazla 200 karakter, alıntı en fazla 3000 karakterdir. Anlam ayrımı sayfaları için daha açık bir başlık gir. İçeriği paylaşırken Vikipedi katkıda bulunanlarına atıf yap, kaynak ve [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) bağlantılarını koru ve yapılan değişiklikleri belirt.
+[Wikipedia agentı](agents/wikipedia/handler.ts) 4108 portunda çalışır. MediaWiki Action API üzerinden tek bir Türkçe madde başlığı sorgular. Girdi Wikipedia’ya gönderildiği için özel metin kullanma. İnternet erişimi gerekir. Başlık en fazla 200 karakter, alıntı en fazla 3000 karakterdir. Anlam ayrımı sayfaları için daha açık bir başlık gir. İçeriği paylaşırken Vikipedi katkıda bulunanlarına atıf yap, kaynak ve [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) bağlantılarını koru ve yapılan değişiklikleri belirt.
 
 ## Kompozisyonu API olarak kullanma
 
@@ -166,13 +173,13 @@ Yayımlanan sürümün **Servis API’si** bölümünde bir ad belirle. Örneği
 
 ## Bağımsız hava durumu agentı
 
-1. [Tahmin kodu](examples/weather-agent/forecast.mjs) şehir adını koordinata çevirir, ardından Open-Meteo günlük tahminini alır. Varsayılanlar TR, bir gün ve rüzgâr kapalıdır. Aynı ülke içinde aynı ada sahip birden fazla yer varsa ilk tam eşleşme seçilir.
-2. [A2A sunucusu](examples/weather-agent/server.mjs) ayrı süreçte çalışır. Yerel `npm run demo:llm` başlatıcısı bunu 4109 portunda açıp SOAP ile kaydeder. Agent tek başına da proje kökünden `node examples/weather-agent/server.mjs` ile çalışır. Aynı anda ikinci kez başlatmayın.
+1. [Tahmin kodu](agents/weather/forecast.mjs) şehir adını koordinata çevirir, ardından Open-Meteo günlük tahminini alır. Varsayılanlar TR, bir gün ve rüzgâr kapalıdır. Aynı ülke içinde aynı ada sahip birden fazla yer varsa ilk tam eşleşme seçilir.
+2. [A2A sunucusu](agents/weather/server.mjs) ayrı süreçte çalışır. Yerel `npm run demo:llm` başlatıcısı bunu 4109 portunda açıp SOAP ile kaydeder. Agent tek başına da proje kökünden `node agents/weather/server.mjs` ile çalışır. Aynı anda ikinci kez başlatmayın.
 3. Editörde **Akışlarım → Hava durumu** seçin. Şablonu kaydedip yayımlayın ve **Servis API’si** bölümünden `weather` adını tanımlayın.
-4. Sunucuda `IFA_API_KEY` tanımlıyken [örnek istemciyi](examples/weather-agent/client.mjs) çalıştırın.
+4. Sunucuda `IFA_API_KEY` tanımlıyken [örnek istemciyi](agents/weather/client.mjs) çalıştırın.
 
 ```sh
-node examples/weather-agent/client.mjs Ankara TR 3
+node agents/weather/client.mjs Ankara TR 3
 ```
 
 Kaynak [Open-Meteo](https://open-meteo.com/). Tarihler seçilen şehrin yerel günleridir. Tahminler her yeni çağrıda çekilir. Bu örnek yerel LLM demosunda çalışır. Docker profili hava durumu sunucusunu başlatmaz.

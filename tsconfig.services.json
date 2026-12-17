@@ -11,6 +11,9 @@
     "skipLibCheck": true
   },
   "include": [
-    "services/**/*.ts"
+    "apps/**/*.ts", "agents/**/*.ts", "packages/shared/**/*.ts", "packages/capabilities/**/*.ts"
+  ],
+  "exclude": [
+    "apps/web"
   ]
 }

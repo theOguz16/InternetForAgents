@@ -7,10 +7,12 @@ RUN npm ci --ignore-scripts --no-audit --no-fund \
     && node -e "require('@ifa/code-demo-contracts')"
 COPY tsconfig.services.json ./
 COPY schemas ./schemas
-COPY services ./services
+COPY apps ./apps
+COPY agents ./agents
+COPY packages/shared ./packages/shared
+COPY packages/capabilities ./packages/capabilities
 COPY scripts/build-agent-sdk.cjs ./scripts/build-agent-sdk.cjs
 COPY examples/workflows ./examples/workflows
-COPY web ./web
 RUN npm run build
 ENV NODE_ENV=production PORT=4000
 RUN mkdir -p /app/data && chown node:node /app/data

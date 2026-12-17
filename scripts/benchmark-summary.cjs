@@ -1,5 +1,5 @@
 const fs = require('node:fs');
-const { OllamaBackend } = require('../dist/services/model/ollama.js');
+const { OllamaBackend } = require('../dist/apps/model-gateway/ollama.js');
 const cases = [
   ['Yeni kütüphane pazartesi açılacak. İlk hafta giriş ücretsiz olacak.', ['kütüphane','pazartesi','ücretsiz']],
   ['Ankara’da 24 öğrenci robot geliştirdi. Robot su tüketimini ölçüyor.', ['ankara','24','robot','su']],

@@ -2,13 +2,13 @@ import express from 'express';
 import { AgentCard, Message, Artifact, Task, TaskStatusUpdateEvent, TaskArtifactUpdateEvent } from '@a2a-js/sdk';
 import { AgentEvent, DefaultRequestHandler, InMemoryTaskStore } from '@a2a-js/sdk/server';
 import { agentCardHandler, jsonRpcHandler, UserBuilder } from '@a2a-js/sdk/server/express';
-import { binding } from './runtime/services/shared/invocation.js';
-import { validateManifest } from './runtime/services/capabilities/manifest.js';
+import { binding } from './runtime/packages/shared/invocation.js';
+import { validateManifest } from './runtime/packages/capabilities/manifest.js';
 import { fileURLToPath } from 'node:url';
 import grpc from '@grpc/grpc-js';
 import loader from '@grpc/proto-loader';
 
-const proto=fileURLToPath(new URL('./runtime/services/model/gateway.proto',import.meta.url));
+const proto=fileURLToPath(new URL('./runtime/apps/model-gateway/gateway.proto',import.meta.url));
 const {ModelGateway}=grpc.loadPackageDefinition(loader.loadSync(proto)).ifa;
 
 async function generate(prompt, grant, port) {

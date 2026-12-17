@@ -2,12 +2,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
 const express=require('express');
-const {createGateway}=require('../dist/services/model/server.js');
-const {modelClient,listenGateway}=require('../dist/services/model/grpc.js');
-const {FixtureBackend}=require('../dist/services/model/port.js');
-const {registryRouter}=require('../dist/services/registry/router.js');
-const {registryCall}=require('../dist/services/shared/registry-soap.js');
-const {mountSpecialist}=require('../dist/services/shared/a2a.js');
+const {createGateway}=require('../dist/apps/model-gateway/server.js');
+const {modelClient,listenGateway}=require('../dist/apps/model-gateway/grpc.js');
+const {FixtureBackend}=require('../dist/apps/model-gateway/port.js');
+const {registryRouter}=require('../dist/apps/registry/router.js');
+const {registryCall}=require('../dist/packages/shared/registry-soap.js');
+const {mountSpecialist}=require('../dist/packages/shared/a2a.js');
 
 test('gRPC Generate authenticates, validates model selection and returns timings',async t=>{
   const token='t'.repeat(32);
@@ -35,7 +35,7 @@ test('SOAP Registry exposes WSDL and preserves ownership, visibility and faults'
   t.after(()=>{server.closeAllConnections();server.close()});
   const origin='http://127.0.0.1:'+server.address().port;
   app.use('/v1',registryRouter(new Set([origin])));
-  mountSpecialist(app,'keywords',origin,require('../dist/services/keywords/handler.js').handler);
+  mountSpecialist(app,'keywords',origin,require('../dist/agents/keywords/handler.js').handler);
   const wsdl=await (await fetch(origin+'/v1/soap?wsdl')).text();
   assert.match(wsdl,/RegistryBinding/);
   const call=(action,fields,owner='alice')=>registryCall(origin,action,fields,owner?{'x-ifa-owner':owner,'x-ifa-registry':token}:{},AbortSignal.timeout(5000));
@@ -53,13 +53,13 @@ test('SOAP Registry exposes WSDL and preserves ownership, visibility and faults'
 });
 
 test('Registry enforces the same ownership rules without HTTP or XML',async t=>{
-  const {createRegistry}=require('../dist/services/registry/application/registry.js');
-  const {RegistryStore}=require('../dist/services/registry/infrastructure/store.js');
+  const {createRegistry}=require('../dist/apps/registry/application/registry.js');
+  const {RegistryStore}=require('../dist/apps/registry/infrastructure/store.js');
   const store=new RegistryStore(':memory:');
   t.after(()=>store.close());
   const origin='http://127.0.0.1:4103';
   const registry=createRegistry(new Set([origin]),store,true);
-  const {entry}=store.save({kind:'manifest',manifestUrl:origin+'/ifa/capabilities.json',manifest:require('../dist/services/shared/invocation.js').builtinManifest('summary','deterministic'),name:'Summary',cardUrl:origin+'/.well-known/agent-card.json',
+  const {entry}=store.save({kind:'manifest',manifestUrl:origin+'/ifa/capabilities.json',manifest:require('../dist/packages/shared/invocation.js').builtinManifest('summary','deterministic'),name:'Summary',cardUrl:origin+'/.well-known/agent-card.json',
     profiles:['ifa-demo/summary'],endpoint:origin+'/a2a',registeredAt:new Date().toISOString()},'alice',Date.now());
   assert.equal(registry.details(entry.id,{owner:'bob'}).status,404);
   assert.equal(registry.setVisibility(entry.id,{visibility:'public'},{}).status,403);

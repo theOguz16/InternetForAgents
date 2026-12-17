@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateManifest, capabilityDigest } = require('../dist/services/capabilities/manifest.js');
-const { RegistryStore } = require('../dist/services/registry/store.js');
+const { validateManifest, capabilityDigest } = require('../dist/packages/capabilities/manifest.js');
+const { RegistryStore } = require('../dist/apps/registry/store.js');
 const original = require('../examples/manifests/text-length.json');
 const copy = () => structuredClone(original);
 

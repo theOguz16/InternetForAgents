@@ -61,8 +61,8 @@ Tek parça JSON artifact desteklenir; parçalı artifact birleştirme yoktur. İ
 
 ## Kodda nereden okumalı?
 
-- `services/personal/router.ts`: HTTP, girdi kontrolü, idempotency, job durumu ve kullanıcı SSE’si.
-- `services/personal/orchestrator.ts`: sağlayıcı seçimi ve hata halinde geçiş. SOAP keşfi ve A2A çağrıları `services/personal/integration/` altında.
-- `services/shared/contracts.ts`: herkesin kabul ettiği veri biçimleri.
+- `apps/personal-agent/router.ts`: HTTP, girdi kontrolü, idempotency, job durumu ve kullanıcı SSE’si.
+- `apps/personal-agent/orchestrator.ts`: sağlayıcı seçimi ve hata halinde geçiş. SOAP keşfi ve A2A çağrıları `apps/personal-agent/integration/` altında.
+- `packages/shared/contracts.ts`: herkesin kabul ettiği veri biçimleri.
 
 Bağımlılık yönü: HTTP katmanı orkestrasyonu çağırır; orkestrasyon uzmanların iç algoritmasını bilmez. Bu küçük ayrım, ileride bellekteki job deposunu SQLite ile değiştirmeyi kolaylaştırır.

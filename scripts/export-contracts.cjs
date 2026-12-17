@@ -1,7 +1,7 @@
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { profiles } = require('../dist/services/shared/contracts.js');
-const { builtinManifest } = require('../dist/services/shared/invocation.js');
+const { profiles } = require('../dist/packages/shared/contracts.js');
+const { builtinManifest } = require('../dist/packages/shared/invocation.js');
 const directory = join(__dirname, '..', 'contracts', 'manifests');
 mkdirSync(directory, { recursive: true });
 for (const role of Object.keys(profiles)) {
@@ -23,7 +23,7 @@ for (const [id, definitions] of Object.entries(demo.profiles)) {
 }
 
 // Deklaratif workflow şeması (D02) da çalışma anındaki tanımdan üretilir.
-const { workflowSchema } = require('../dist/services/shared/workflow-contract.js');
+const { workflowSchema } = require('../dist/packages/shared/workflow-contract.js');
 writeFileSync(join(__dirname, '..', 'schemas', 'ifa-workflow.v1.schema.json'), JSON.stringify({
   $schema: 'http://json-schema.org/draft-07/schema#', $id: 'https://internet-for-agents.local/schemas/ifa-workflow.v1.schema.json', ...workflowSchema,
 }, null, 2) + '\n');

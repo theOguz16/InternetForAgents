@@ -4,12 +4,12 @@ Bu sunumda katmanları sorumluluklarına göre ayırıyoruz. Her servis kendi ko
 
 | Katman | Özetleme görevindeki sorumluluk | Kod |
 | --- | --- | --- |
-| 6 · Consumer | Kullanıcı metni girer, sonuçları görür. | [React istemcisi](../../web/src/main.tsx) |
-| 5 · Business Process | Personal adımları sıralar, sağlayıcıyı seçer ve bağımsız dalları birlikte başlatır. | [Akış yürütücüsü](../../services/personal/application/workflow-executor.ts), [Orchestrator](../../services/personal/orchestrator.ts) |
-| 4 · Service | Servislerin sunduğu işlemler ve girdi/çıktı sözleşmeleri burada tanımlanır. | [Registry WSDL](../../services/registry/contracts/wsdl.ts), [Uzman profilleri](../../services/shared/contracts.ts), [ModelGateway.Generate](../../services/model/gateway.proto) |
-| 3 · Integration | SOAP ile keşif, A2A ile görev, gRPC ile model çağrısı yapılır. Personal sonuçları SSE ile iletir. | [SOAP](../../services/registry/integration/soap.ts), [A2A](../../services/personal/integration/a2a-client.ts), [gRPC](../../services/model/grpc.ts), [REST ve SSE](../../services/personal/router.ts) |
-| 2 · Service Component | Registry erişimi denetler, uzman özetleme talimatını oluşturur, Gateway modeli seçer. | [Registry kuralları](../../services/registry/application/registry.ts), [Özetleme](../../services/summary/local.ts), [Gateway](../../services/model/application/gateway.ts) |
-| 1 · Operational Systems | SQLite kayıtları saklar. Ollama modeli çalıştırır. | [SQLite bağlantısı](../../services/registry/infrastructure/store.ts), [Ollama bağlantısı](../../services/model/ollama.ts) |
+| 6 · Consumer | Kullanıcı metni girer, sonuçları görür. | [React istemcisi](../../apps/web/src/main.tsx) |
+| 5 · Business Process | Personal adımları sıralar, sağlayıcıyı seçer ve bağımsız dalları birlikte başlatır. | [Akış yürütücüsü](../../apps/personal-agent/application/workflow-executor.ts), [Orchestrator](../../apps/personal-agent/orchestrator.ts) |
+| 4 · Service | Servislerin sunduğu işlemler ve girdi/çıktı sözleşmeleri burada tanımlanır. | [Registry WSDL](../../apps/registry/contracts/wsdl.ts), [Uzman profilleri](../../packages/shared/contracts.ts), [ModelGateway.Generate](../../apps/model-gateway/gateway.proto) |
+| 3 · Integration | SOAP ile keşif, A2A ile görev, gRPC ile model çağrısı yapılır. Personal sonuçları SSE ile iletir. | [SOAP](../../apps/registry/integration/soap.ts), [A2A](../../apps/personal-agent/integration/a2a-client.ts), [gRPC](../../apps/model-gateway/grpc.ts), [REST ve SSE](../../apps/personal-agent/router.ts) |
+| 2 · Service Component | Registry erişimi denetler, uzman özetleme talimatını oluşturur, Gateway modeli seçer. | [Registry kuralları](../../apps/registry/application/registry.ts), [Özetleme](../../agents/summary/local.ts), [Gateway](../../apps/model-gateway/application/gateway.ts) |
+| 1 · Operational Systems | SQLite kayıtları saklar. Ollama modeli çalıştırır. | [SQLite bağlantısı](../../apps/registry/infrastructure/store.ts), [Ollama bağlantısı](../../apps/model-gateway/ollama.ts) |
 
 ## Sunumda bir isteği takip et
 
@@ -24,4 +24,4 @@ Sunucular arasındaki trafiği göstermek için `npm run test:services` çıktı
 
 ## Kod üzerinde sorumluluk ayrımı
 
-[REST](../../services/registry/integration/rest.ts) ve [SOAP](../../services/registry/integration/soap.ts) aynı `registry.discover` fonksiyonuna gider. Bir agentın kimlere görüneceği uygulama kodunda belirlenir. [Depolama arayüzü](../../services/registry/application/storage.ts) kayıtları hangi işlemlerle okuyabileceğimizi tanımlar. SQLite sorgularını somut depolama sınıfı yürütür.
+[REST](../../apps/registry/integration/rest.ts) ve [SOAP](../../apps/registry/integration/soap.ts) aynı `registry.discover` fonksiyonuna gider. Bir agentın kimlere görüneceği uygulama kodunda belirlenir. [Depolama arayüzü](../../apps/registry/application/storage.ts) kayıtları hangi işlemlerle okuyabileceğimizi tanımlar. SQLite sorgularını somut depolama sınıfı yürütür.

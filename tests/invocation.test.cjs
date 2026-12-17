@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
-const {builtinManifest,binding}=require('../dist/services/shared/invocation.js');
-const {profiles}=require('../dist/services/shared/contracts.js');
-const {preparePublished}=require('../dist/services/personal/application/published.js');
+const {builtinManifest,binding}=require('../dist/packages/shared/invocation.js');
+const {profiles}=require('../dist/packages/shared/contracts.js');
+const {preparePublished}=require('../dist/apps/personal-agent/application/published.js');
 
 test('Tüm yerleşik agentlar çağrı, sürüm, mod ve yanıt kimliğini doğrular',()=>{
   for(const role of Object.keys(profiles)){
@@ -26,10 +26,10 @@ test('Tüm yerleşik agentlar çağrı, sürüm, mod ve yanıt kimliğini doğru
 test('Hava durumu akışında SOAP keşfi ve A2A veri tiplerini korur',async t=>{
   const express=require('express');
   const {once}=require('node:events');
-  const {weatherApp}=await import('../examples/weather-agent/server.mjs');
-  const {RegistryStore}=require('../dist/services/registry/store.js');
-  const {registryRouter}=require('../dist/services/registry/router.js');
-  const {runChild}=require('../dist/services/personal/orchestrator.js');
+  const {weatherApp}=await import('../agents/weather/server.mjs');
+  const {RegistryStore}=require('../dist/apps/registry/store.js');
+  const {registryRouter}=require('../dist/apps/registry/router.js');
+  const {runChild}=require('../dist/apps/personal-agent/orchestrator.js');
   async function serve(setup){
     const app=express();
     const server=app.listen(0,'127.0.0.1');
@@ -59,7 +59,7 @@ test('Hava durumu akışında SOAP keşfi ve A2A veri tiplerini korur',async t=>
 });
 
 test('Eski kayıt keşiften çıkar, yeniden kayıt aynı kimliği ve sahibi korur',t=>{
-  const {RegistryStore}=require('../dist/services/registry/store.js');
+  const {RegistryStore}=require('../dist/apps/registry/store.js');
   const store=new RegistryStore(':memory:');
   t.after(()=>store.close());
   const cardUrl='http://localhost:4101/.well-known/agent-card.json';

@@ -1,9 +1,9 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validResult,profiles}=require('../dist/services/shared/contracts.js');
-const {preparePublished}=require('../dist/services/personal/application/published.js');
+const {validResult,profiles}=require('../dist/packages/shared/contracts.js');
+const {preparePublished}=require('../dist/apps/personal-agent/application/published.js');
 test('Weather resolves coordinates, preserves zeroes and omits wind unless requested',async()=>{
-  const {forecast}=await import('../examples/weather-agent/forecast.mjs');
+  const {forecast}=await import('../agents/weather/forecast.mjs');
   const fixture=async url=>{
     if(url.hostname.startsWith('geocoding')){
       assert.equal(url.searchParams.get('countryCode'),'TR');
