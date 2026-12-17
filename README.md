@@ -2,6 +2,20 @@
 
 Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildiğini bildirir. Personal Agent, görev için uygun uzmanları bulur ve onlarla doğrudan konuşur.
 
+## Ders demosu
+
+VS Code’da [SOA.code-workspace](SOA.code-workspace) dosyasını aç. Terminalden `code SOA.code-workspace` de kullanabilirsin. Bu görünümde arşiv, eski görevler ve üretilen dosyalar gizlenir. Tüm dosyaları görmek için proje klasörünü doğrudan aç.
+
+| Nereden başlayayım? | Dosya |
+| --- | --- |
+| Kullanıcının akış oluşturduğu ekran | [Builder.tsx](web/src/Builder.tsx) |
+| İsteğin karşılandığı Node.js API | [Personal router](services/personal/router.ts) |
+| Sıralı ve paralel adımlar | [Workflow executor](services/personal/application/workflow-executor.ts) |
+| Sağlayıcı seçimi ve çağrı | [Orchestrator](services/personal/orchestrator.ts) · [SOAP keşfi](services/personal/integration/discovery.ts) · [A2A](services/personal/integration/a2a-client.ts) |
+| Kayıt ve model servisleri | [Registry](services/registry/application/registry.ts) · [gRPC Gateway](services/model/grpc.ts) |
+| Sunumda kullanılacak hazır akış | [Wikipedia → özet ve anahtar kelimeler](examples/workflows/wikipedia.json) |
+| Kendi agentını yazma ve yayımlanmış servis çağırma | [Agent SDK](packages/agent-sdk/README.md) · [İndirim örneği](examples/discount-agent/README.md) · [Tüketici SDK](packages/sdk/README.md) |
+
 [Altı katmanlı SOA ve sunum rehberi](docs/development/soa-layers.md) · [Kurulum](docs/team/local-setup.md) · [Mimari ve demo](docs/development/demo-ui.md) · [Geliştirme sırası](docs/team/tasks/README.md)
 
 Node.js 24 ile proje kökünde `npm ci` çalıştır. Ardından aşağıdaki iki moddan birini seç.

@@ -32,6 +32,23 @@ D02 ve D03 iş akışlarını tasarlarken aynı alan adı ve veri tipinin aynı 
 
 13 Aralık 2026 itibarıyla kalan geliştirme işlerini Oğuzhan (@theOguz16) üstleniyor. Görev dosyalarındaki eski atama notları tarihsel. GitHub atamaları ayrıca yönetiliyor. Bağımsız katılımcı gerektiren B09 ve H08 için gerçek katılımcılar hâlâ gerekli.
 
+### 17 Aralık 2026 • Ders teslimi
+
+Teslim dalı `codex/soa-demo`, hedef `develop`, [taslak PR #85](https://github.com/theOguz16/InternetForAgents/pull/85). Aşağıdaki karşılaştırma yerel `1871b39` sürümüne göre yapılmıştır. GitHub'da her PR'ın develop ile birleşebilmesi bu dalların birbiriyle uyumlu olduğunu göstermez.
+
+| PR ve incelenen commit | Teslim için öneri |
+| --- | --- |
+| #77 · 33441a9 | Ekip kurallarını ayrı değerlendir. Kod çakışması yok. |
+| #78 · 45d0bbb | Personal router, servis başlangıcı ve testler çakışıyor. Katman refaktörünü teslim sonrasına bırak. |
+| #79 · 55f5a73 | Mevcut kimlik doğrulama ve sahiplik ile örtüşüyor. Alternatif oturum sistemini birleştirme. |
+| #80 · 5fd9a98 | D02 doğrulaması 833fb4c içinde kısmen alındı. Sürüm ve parametre desteğini eski şemayla değiştirme. |
+| #81 · 5994aa7 | Kayıt ve filtreleme 833fb4c içinde alındı. Güncel Registry zorunlu manifest kullanıyor. |
+| #82 · 5d91df3 | Python benchmark paketi ayrı araştırma konusu. Kod çakışması yok. |
+| #83 · 10b7ba0 | Kimlik ve Registry dosyaları çakışıyor. Askıya alma ve denetim kaydını ayrı işler olarak sakla. |
+| #84 · 410d705 | GitGuardian kontrolü başarısız. Bulguyu doğrulamadan birleştirme. İzleme değişiklikleri kimlik koduyla iç içe. |
+
+#85 kabulünden sonra #80 ve #81 için alınan kapsamı açıklayarak kapatma değerlendirilebilir. Bu kayıt PR durumlarını değiştirmez.
+
 ### 15 Aralık 2026 PR incelemesi
 
 Yerel demo dalında #81 (5994aa7e) kayıt ve filtreleme kodunu, #80 (5fd9a98b) içinden yalnız D02 tanım ve doğrulama kodunu aldık. [Workflow sözleşmesi](../../development/workflow-definition.md) yürütme ve yayımlama adımlarını kapsamaz.
