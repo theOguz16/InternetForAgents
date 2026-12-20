@@ -1,0 +1,19 @@
+{
+  "folders": [{ "name": "Internet for Agents", "path": "." }],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/dist": true,
+      ".data": true,
+      "packages/agent-sdk/runtime": true,
+      "legacy": true,
+      "spikes": true,
+      "docs/archive": true,
+      "docs/team/tasks": true,
+      "docs/stage-1": true,
+      "docs/templates": true,
+      "docs/planning": true,
+      "docs/evaluation": true
+    }
+  }
+}

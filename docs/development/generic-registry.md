@@ -1,6 +1,6 @@
-# Genel Registry manifest desteği — ilk artım
+# Registry ve manifest
 
-B01/B03/B04/C02 kapsamının yerel alt kümesi. Kayıt isteği artık `{cardUrl, manifestUrl}` kabul eder. Manifest aynı origin’de `/ifa/capabilities.json` adresindedir. `GET /v1/agents?profile=namespace/name` yeni ID’yi bulur; Registry kaynak listesine ekleme gerekmez.
+Kayıt için `cardUrl` yeterli. Registry kartın origin adresinde `/ifa/capabilities.json` dosyasını doğrular. İsteğe bağlı `manifestUrl` alanı aynı adrese işaret etmelidir. Manifestsiz kayıt kabul edilmez.
 
 Örnek: `examples/manifests/text-length.json`.
 
@@ -8,7 +8,7 @@ B01/B03/B04/C02 kapsamının yerel alt kümesi. Kayıt isteği artık `{cardUrl,
 npm run validate:manifest -- examples/manifests/text-length.json text-length
 ```
 
-CLI kartın gerçek skill ID’lerini argüman olarak bekler; agent sunucusu başlatmaz. Yalnız proje dizini içindeki, en fazla 128 KiB büyüklüğündeki JSON dosyalarını okur; proje dışına yönlenen sembolik bağlantıları reddeder. Registry ağdan aldığı kartla eşlemeyi kendisi yapar. cardUrl-only eski metin kayıtları geriye uyumluluk için korunur.
+CLI kartın gerçek skill ID’lerini argüman olarak bekler; agent sunucusu başlatmaz. Yalnız proje dizini içindeki, en fazla 128 KiB büyüklüğündeki JSON dosyalarını okur; proje dışına yönlenen sembolik bağlantıları reddeder. Registry ağdan aldığı kartla eşlemeyi kendisi yapar.
 
 ## Uygulananlar
 
@@ -23,13 +23,18 @@ CLI kartın gerçek skill ID’lerini argüman olarak bekler; agent sunucusu ba�
 
 ## Kalan sınırlar
 
-Bu kayıt desteği genel yürütme desteği değildir. Personal hâlâ yalnız eski metin akışını çağırır; `ifa-call/result.v1` adaptörü B06/D task’larında gelecek. UI manifest formu henüz eklenmedi; yeni kayıt API/CLI üzerinden hazırlanır.
+Editör erişilebilir yetenekleri kimlik ve sürüme göre gruplar. Yeni bir akışta Toplama seçildiğinde [örnek agentın](../../agents/math/server.mjs) manifestinden iki sayı alanı ve `sum` çıktısı oluşturulur. Personal yayın sırasında alan eşlemelerini, çalıştırırken çağrı ve sonucu doğrular.
 
-Namespace sahipliği/auth, pending/suspend/revision, expiry ve DNS sabitleme henüz uygulanmadı. Bu yüzden yalnız operatörün izin verdiği yerel geliştirme origin’lerinde kullanılmalıdır. Kimlik doğrulama olmadan manifest adı sahiplik kanıtı değildir; generic endpoint herkese açık dağıtım için hazır değildir. Bu PR bunları tamamlandı saymaz.
+Editör 1–16 adet metin, sayı veya boolean girdisi ve en fazla 16 üst düzey çıktı alanı destekler. Adımlar arası bağlantılar metin taşır. `workflow/` ad alanı alt akışlara ayrılmıştır. Yeni bir sunucu adresi Registry ve Personal izin listesinde bulunmalıdır. [Çağrı sözleşmesi](../architecture/text-profiles.md)
 
-## Kanıt
+Namespace sahipliği/auth (C01), pending/suspend/revision (C01/C02), arama/sayfalama (C03), expiry (C04) ve DNS sabitleme (E03) bu teslimin kapsamında değildir. Bu yüzden yalnız operatörün izin verdiği yerel geliştirme origin’lerinde kullanılmalıdır. Kimlik doğrulama olmadan manifest adı sahiplik kanıtı değildir; generic endpoint herkese açık dağıtım için hazır değildir.
 
-15 Ekim 2026: TypeScript build ve 10 otomatik test geçti. HTTP testi bilinmeyen beceri kaydı/keşfini, eski testler metin demosunun korunmasını doğrular. Çalışan Docker image’ları bu değişiklikle otomatik güncellenmedi; PR merge sonrası yeniden build gerekir.
+## S1.0 kabul ve tehdit kanıtları
+
+- **K01 / K02 ([08-evaluation.md](../stage-1/08-evaluation.md)):** Sabit profil listesine dokunmadan bilinmeyen namespace’li (`acme-lab/word-counter`, `org-zero/json-pretty`) capability kaydı ve `GET /v1/agents?profile=<id>` keşfi (`tests/registry-registration.test.cjs`).
+- **K05 / TH03 ([08-evaluation.md](../stage-1/08-evaluation.md), [04-security.md](../stage-1/04-security.md)):** Kartta bulunmayan beceri reddi (`422 invalid_skill_binding`), bozuk manifest/şema reddi (`422 { error, path }`) ve mevcut snapshot koruması (`tests/registry-registration.test.cjs`, `tests/agent-card.test.cjs`, `tests/manifest.test.cjs`).
+- **TH02 ([04-security.md](../stage-1/04-security.md)):** İzinli origin dışı `cardUrl` ve farklı origin `manifestUrl` isteklerinin ağ çağrısı yapılmadan `422` ile reddedilmesi (`tests/registry-registration.test.cjs`, `tests/platform.test.cjs`).
+- **Entegrasyon** Metin kayıt → keşif → paralel A2A → SSE akışı `tests/platform.test.cjs` ile doğrulanır.
 
 ## Kart eşlemesi
 

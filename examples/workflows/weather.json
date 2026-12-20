@@ -1,0 +1,76 @@
+{
+  "workflowVersion": "ifa-workflow.v1",
+  "id": "ifa-demo/weather",
+  "version": "1.0.0",
+  "title": "Hava durumu",
+  "steps": [
+    {
+      "id": "weather",
+      "capability": {
+        "id": "ifa-demo/weather",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "city": {
+          "source": "input",
+          "pointer": "/city"
+        },
+        "country": {
+          "source": "input",
+          "pointer": "/country"
+        },
+        "days": {
+          "source": "input",
+          "pointer": "/days"
+        },
+        "includeWind": {
+          "source": "input",
+          "pointer": "/includeWind"
+        }
+      },
+      "outputs": [
+        "/text",
+        "/city",
+        "/country",
+        "/daily",
+        "/source"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/city",
+        "/country",
+        "/daily",
+        "/source"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "city",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "days",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "includeWind",
+      "type": "boolean",
+      "required": false
+    }
+  ]
+}

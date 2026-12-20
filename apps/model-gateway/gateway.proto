@@ -1,0 +1,17 @@
+syntax = "proto3";
+package ifa;
+service ModelGateway {
+  rpc Generate (GenerateRequest) returns (GenerateReply); // Tek istek, tek cevap (unary rpc)
+}
+message GenerateRequest { string prompt = 1; optional string model = 2; }
+message Model { string name = 1; string digest = 2; string backendVersion = 3; }
+message Candidate { string model = 1; double ms = 2; double success = 3; double coverage = 4; }
+message Selection { string policy = 1; repeated Candidate candidates = 2; }
+message Timing { double queueMs = 1; double executionMs = 2; double totalMs = 3; }
+message GenerateReply {
+  string text = 1;
+  string mode = 2;
+  Model model = 3;
+  Timing timing = 4;
+  Selection selection = 5;
+}

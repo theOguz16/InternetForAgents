@@ -1,0 +1,97 @@
+:root{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#252623;background:#fafaf8;--ink:#232521;--muted:#6b6e68;--line:#e3e4df;--paper:#fff;--soft:#f2f3ef;--accent:#395e51;--danger:#a63f35;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,h4,p,fieldset{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button,input,select,textarea{border:1px solid #dcded8;background:var(--paper);border-radius:7px;padding:8px 12px;min-width:0}
+button,select{font-size:13px;height:36px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-weight:500;transition:background .15s,border-color .15s}
+button:enabled:hover{background:var(--soft);border-color:#c2c5be}
+button.plain{background:transparent;border-color:transparent;color:var(--muted)}
+button:disabled{cursor:default;background:#f5f5f2;color:#94968f;border-color:var(--line)}
+button.primary:enabled,.login button:not(.plain),.panel form button:not(.secondary):enabled,dialog>button:not(.plain){background:var(--ink);border-color:var(--ink);color:white}
+button.primary:enabled:hover,.login button:not(.plain):hover,.panel form button:not(.secondary):enabled:hover{background:#41433f}
+:focus-visible{outline:2px solid #668979;outline-offset:2px}
+textarea,input:not([type=checkbox]){display:block;width:100%}
+textarea{resize:vertical;line-height:1.65}
+input[type=checkbox]{margin:0;accent-color:var(--ink);height:15px;width:15px}
+input::placeholder,textarea::placeholder{color:#8c9089}
+label,legend{font-size:13px;font-weight:500}
+fieldset{border:0;padding:0;min-width:0}
+p,small,details{color:var(--muted)}
+small,details,code{font-size:12px}
+p{line-height:1.65}
+h2{font-size:22px;letter-spacing:-.7px;font-weight:550}
+h3,h4{font-size:14px;font-weight:550}
+code{overflow-wrap:anywhere;font-family:ui-monospace,monospace;user-select:all}
+hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+.icon{flex:none;vertical-align:middle}
+.row,.job-title,.top,.brand,nav,.check{display:flex;align-items:center;gap:12px}
+.row,.job-title{justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:16px;letter-spacing:-.5px;font-weight:600;gap:8px}
+.brand .icon{width:27px;height:27px}
+.top{height:64px;padding:0 3.4vw;background:white;border-bottom:1px solid var(--line);position:relative}
+.top nav{position:absolute;inset:0;justify-content:center;gap:28px;pointer-events:none}
+.top nav button{pointer-events:auto;padding:0 2px;height:100%;border-radius:0;border:0;border-bottom:2px solid transparent}
+.top nav button[aria-current]{color:var(--ink);border-color:currentColor}
+.top nav button:hover:enabled{background:transparent;color:var(--ink);border-color:transparent}.top nav button[aria-current]:enabled{border-color:var(--ink)}
+.account{position:absolute;right:3.4vw;top:14px;z-index:2}
+.profile{padding:0 3px}
+.profile b{background:#e9ece7;color:#3b5145;font-size:12px;border-radius:50%;width:28px;line-height:28px}
+.profile span{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+dialog{width:min(460px,94vw);color:var(--ink);padding:28px;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 60px #2529241c;max-height:90dvh}
+dialog::backdrop{background:#14191538;backdrop-filter:blur(3px)}
+dialog .job-title,dialog p,dialog details,dialog fieldset,dialog input{margin:14px 0}
+dialog p button{margin-left:8px}
+dialog code{display:block;background:var(--soft);padding:12px;margin-bottom:12px}
+.login{max-width:378px;margin:0 auto;padding:clamp(48px,17vh,180px) 22px 40px}
+.login .brand{margin-bottom:48px}
+.login h2{font-size:27px;letter-spacing:-1px;margin-bottom:26px}
+.login label,.login input,.login small{display:block}
+.login input{margin-top:7px;height:43px}
+.login label{margin-top:18px}
+.login small{margin-top:5px}
+.login button{width:100%;height:42px;margin-top:24px;font-size:14px}
+.login button.plain{margin-top:8px}
+.error{color:var(--danger);margin:12px 0;overflow-wrap:anywhere}
+.content,.workspace{margin:auto;padding:44px 4vw 72px;max-width:1160px}
+.workspace{max-width:1540px;padding:24px 3.4vw 60px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:6vw}
+.panel,.layout>*{min-width:0}
+.layout h2,.directory>.job-title{margin-bottom:24px}
+.layout textarea{margin:8px 0}
+.layout fieldset,.registration{margin:20px 0}
+.check{gap:9px;margin:14px 0;font-weight:400}
+.panel form button+button{margin-left:8px}
+.studioResults{max-width:840px;margin:36px auto}
+.results{overflow-wrap:anywhere}
+.results>.row{align-items:baseline}
+.results>.job-title{margin:12px 0}
+.results details{margin:10px 0}
+.empty{color:var(--muted);padding-top:10px}
+.result{border-top:1px solid var(--line);padding:18px 0}
+.result small,.result code,.result details p{display:block;margin-top:6px}
+.badge{color:var(--accent);font-size:12px}
+.answer{font-size:16px;letter-spacing:-.15px;margin:14px 0;color:var(--ink);white-space:pre-wrap}
+.comparison{overflow:auto}
+table{width:100%;font-size:12px;border-collapse:collapse}
+td,th,caption{text-align:right;border-bottom:1px solid var(--line);padding:10px 4px}
+caption,th:first-child{text-align:left}
+.chosen{color:var(--accent);font-weight:600}
+.agents .result{display:grid;grid-template-columns:minmax(160px,2fr) minmax(120px,1fr) 1.25fr auto;gap:14px;align-items:center;overflow-wrap:anywhere}
+.agents .result p{grid-column:1/-1}
+.register{border-top:1px solid var(--line);padding-top:18px}
+.register summary{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}
+.register[open] summary{margin-bottom:16px}
+.registration>div{display:flex;gap:10px;margin-top:6px}
+.register>small{display:block}
+@media(max-width:800px){
+.top{height:104px;align-items:flex-start;padding:14px 18px}
+.top nav{top:54px;gap:24px}
+.account{right:16px;top:10px}.profile span{display:none}
+.content,.workspace{padding:18px 16px 48px}
+.layout{grid-template-columns:1fr;gap:36px}
+.agents .result{grid-template-columns:1fr auto;gap:6px}
+.registration>div{flex-direction:column}
+}

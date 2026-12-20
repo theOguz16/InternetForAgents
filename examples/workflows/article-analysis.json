@@ -1,0 +1,89 @@
+{
+  "workflowVersion": "ifa-workflow.v1",
+  "id": "ifa-demo/article-analysis",
+  "version": "1.0.0",
+  "title": "İngilizce makaleyi Türkçeye çevir, özetle ve anahtar kelimeleri çıkar",
+  "steps": [
+    {
+      "id": "translate",
+      "capability": {
+        "id": "ifa-demo/translate",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "input",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/text"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": []
+    },
+    {
+      "id": "summary",
+      "capability": {
+        "id": "ifa-demo/summary",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "step",
+          "step": "translate",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/summary"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/summary"
+      ]
+    },
+    {
+      "id": "keywords",
+      "capability": {
+        "id": "ifa-demo/keywords",
+        "version": "1.0.0"
+      },
+      "requires": {
+        "sideEffects": "none"
+      },
+      "input": {
+        "text": {
+          "source": "step",
+          "step": "translate",
+          "pointer": "/text"
+        }
+      },
+      "outputs": [
+        "/keywords"
+      ],
+      "budget": {
+        "timeoutMs": 60000,
+        "maxOutputBytes": 16384
+      },
+      "required": true,
+      "exports": [
+        "/keywords"
+      ]
+    }
+  ]
+}

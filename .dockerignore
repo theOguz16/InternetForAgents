@@ -3,9 +3,10 @@ node_modules
 .git
 .env
 .env.*
+**/.env
+**/.env.*
 spikes
 dist
-vendor
-training
+legacy
 
 .data

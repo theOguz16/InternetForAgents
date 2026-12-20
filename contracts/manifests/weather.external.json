@@ -1,0 +1,125 @@
+{
+  "manifestVersion": "ifa-manifest.v1",
+  "capabilities": [
+    {
+      "id": "ifa-demo/weather",
+      "version": "1.0.0",
+      "skillId": "ifa-demo/weather",
+      "title": "weather",
+      "description": "weather (external)",
+      "executionMode": "external",
+      "sideEffects": "none",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "city"
+        ],
+        "properties": {
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "includeWind": {
+            "type": "boolean"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "city",
+          "country",
+          "text",
+          "source",
+          "daily"
+        ],
+        "properties": {
+          "city": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 32768
+          },
+          "source": {
+            "const": "https://open-meteo.com/",
+            "type": "string",
+            "maxLength": 32768
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "daily": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "minC",
+                "maxC"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "maxLength": 32768
+                },
+                "minC": {
+                  "type": "number",
+                  "maximum": 9007199254740991
+                },
+                "maxC": {
+                  "type": "number",
+                  "maximum": 9007199254740991
+                },
+                "windKmh": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "city": "Ankara"
+          },
+          "output": {
+            "city": "Ankara",
+            "country": "TR",
+            "source": "https://open-meteo.com/",
+            "text": "Ankara",
+            "daily": [
+              {
+                "date": "2026-01-01",
+                "minC": 0,
+                "maxC": 5
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

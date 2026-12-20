@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const Ajv = require('ajv');
 const contracts = require('@ifa/code-demo-contracts');
 const { VERSION, PROFILE_IDS, schemas, functionSpecSchema, validateFunctionSpec, validateInput, validateOutput } = contracts;
-const { validateManifest } = require('../dist/services/capabilities/manifest.js');
+const { validateManifest } = require('../dist/packages/capabilities/manifest.js');
 const definitions = require('../packages/code-demo-contracts/schema-definitions.cjs');
 const examples = Object.values(PROFILE_IDS).map(id => require(`../examples/code-demo/${id.split('/')[1]}.json`));
 const [generation, review, tests] = examples;

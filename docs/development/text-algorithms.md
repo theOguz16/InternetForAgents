@@ -32,11 +32,11 @@ Kök bulma, eş anlamlı birleştirme, çok kelimeli ifade çıkarma ve anlamsal
 
 ## Kodun sorumlulukları
 
-- `services/shared/text.ts`: ortak metin temizleme, tokenizasyon ve stop-word listeleri.
-- `services/language/detect.ts`: yalnız dil kararı.
-- `services/keywords/extract.ts`: yalnız kelime sıralaması.
+- `packages/shared/text.ts`: ortak metin temizleme, tokenizasyon ve stop-word listeleri.
+- `agents/language/detect.ts`: yalnız dil kararı.
+- `agents/keywords/extract.ts`: yalnız kelime sıralaması.
 - Her `handler.ts`: algoritma sonucunu ortak profile dönüştürür.
-- `services/shared/a2a.ts`: A2A taşıması, girdi/çıktı ve çalışma modu doğrulaması.
+- `packages/shared/a2a.ts`: A2A taşıması, girdi/çıktı ve çalışma modu doğrulaması.
 
 Bu ayrım sayesinde algoritmayı daha sonra bir modelle değiştirmek için Registry, Personal veya SSE kodunu değiştirmek gerekmez; sonuç aynı profile uymalıdır.
 

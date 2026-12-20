@@ -1,9 +1,9 @@
 const { readFileSync, writeFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
 const { platform, release, cpus, totalmem } = require('node:os');
-const { OllamaBackend } = require('../dist/services/model/ollama.js');
-const { ModelQueue } = require('../dist/services/model/queue.js');
-const { FixtureBackend } = require('../dist/services/model/port.js');
+const { OllamaBackend } = require('../dist/apps/model-gateway/ollama.js');
+const { ModelQueue } = require('../dist/apps/model-gateway/queue.js');
+const { FixtureBackend } = require('../dist/apps/model-gateway/port.js');
 async function main() {
   const [model, digest, output] = process.argv.slice(2);
   if (!model || !digest || !output) throw Error('Usage: node scripts/qualify-model.cjs model digest output.json (fixture fixture-v1 for fixture)');

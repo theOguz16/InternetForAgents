@@ -7,9 +7,9 @@ Agent’lar, runner ve yeni HTTP endpoint’i bu teslimde yoktur. Tasarım kayna
 
 ## DTO farkı ve uygulama planı
 
-Mevcut `services/shared/contracts.ts` metin profillerinin `profile/text` ve
-`profile/mode/output` DTO’larını taşır. `services/personal/router.ts` yalnız metin
-işlerini açar; `services/shared/a2a.ts` aynı legacy profilleri yürütür.
+Mevcut `packages/shared/contracts.ts` metin profillerinin `profile/text` ve
+`profile/mode/output` DTO’larını taşır. `apps/personal-agent/router.ts` yalnız metin
+işlerini açar; `packages/shared/a2a.ts` aynı legacy profilleri yürütür.
 B04’ün `schemas/ifa-{call,result}.v1.schema.json` dosyaları genel envelope’u
 sağlar. Bunların hiçbiri FunctionSpec veya kod/review/test payload’larını tanımaz.
 
