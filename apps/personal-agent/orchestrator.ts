@@ -1,3 +1,4 @@
+import type { StepTrace, CallTrace } from "../../packages/shared/step-trace.js";
 import { invokeAgent } from "./integration/a2a-client.js";
 import { discoverAgents, type Candidate } from "./integration/discovery.js";
 import type { ProviderCircuit } from "./provider-circuit.js";
@@ -5,6 +6,8 @@ import { profiles, type Specialist, type SpecialistResult } from "../../packages
 
 // Ana agentın oluşturduğu alt görevlerin durumu ve çıktısı.
 export interface Child {
+  dependsOn?: string[];
+  trace?: StepTrace;
   llmPolicy?: "auto"|"never"|"always";
   agentId?: string;
   stepId?: string;
@@ -21,12 +24,28 @@ export interface Child {
 // Alt görevleri çalıştırmak için kayıt defteri ile iletişim kurar ve uygun sağlayıcıyı seçer. Seçilen sağlayıcıya göre görev gönderir ve çıktıyı toplar.
 export async function runChild(child: Child, text: string | Record<string,unknown>, registryUrl: string, allowed: Set<string>, signal: AbortSignal, changed: () => void, owner?: string, publishedAt?: string, circuit?: ProviderCircuit) {
   let submitted = false;
+  const currentState = () => child.state;
   try {
     //Dinamik agent keşfi: Kayıt defterinden uygun sağlayıcıları alır ve izinli olanlar arasından seçim yapar. (Loose coupling)
     if (child.skill === "composite") throw Error("invalid_provider");
     const profile = child.skill==="dynamic" ? child.capability!.id : profiles[child.skill];
     const version = child.capability?.version ?? "1.0.0";
-    const agents = await discoverAgents(registryUrl, profile, signal, owner, publishedAt);
+    const trace: StepTrace = { soap: { status: "running", startedAt: Date.now() }, attempts: [] };
+    child.trace = trace;
+    child.state = "discovering";
+    changed();
+    const start = performance.now();
+    let agents: Candidate[];
+    try {
+      agents = await discoverAgents(registryUrl, profile, signal, owner, publishedAt);
+      trace.soap.status = "completed";
+    } catch (error) {
+      trace.soap.status = "failed";
+      throw error;
+    } finally {
+      trace.soap.endedAt = Date.now();
+      trace.soap.ms = Math.round(performance.now() - start);
+    }
     // Aday sağlayıcıları filtreler ve kimlik sırasına göre ilkini seçer. (Deterministic selection)
     const candidates = agents.filter(candidate => {
       try {
@@ -38,6 +57,7 @@ export async function runChild(child: Child, text: string | Record<string,unknow
           && allowed.has(endpoint.origin) && endpoint.pathname === "/a2a" && !endpoint.username && !endpoint.password && !endpoint.search && !endpoint.hash;
       } catch { return false; }
     }).sort((a, b) => Number(a.visibility === "deprecated") - Number(b.visibility === "deprecated") || a.id.localeCompare(b.id)); // Kimlik sırasına göre sıralama, seçimde deterministiklik sağlar.
+    trace.soap.candidates = candidates.length;
     if (!candidates.length) throw new Error("no_provider");
     let skipped = false;
     const attempt = async (selected: Candidate, previous?: Candidate) => {
@@ -49,7 +69,27 @@ export async function runChild(child: Child, text: string | Record<string,unknow
       if (skipped) child.selectionReason += " Geçici olarak devre dışı olan sağlayıcı atlandı.";
       child.state = "working"; changed();
 
-      return invokeAgent(selected, profile, typeof text==="string" ? (child.skill==="weather"?{city:text}:{text}) : text, child, signal, changed, sent => { submitted = sent; });
+      const call: CallTrace & {agent:string} = {agent:selected.name, status:"running"};
+      const input = typeof text === "string" ? (child.skill === "weather" ? {city:text} : {text}) : text;
+      let started: number | undefined;
+      try {
+        return await invokeAgent(selected, profile, input, child, signal, changed, sent => {
+          submitted = sent;
+          if (sent) {
+            call.startedAt = Date.now();
+            trace.attempts.push(call);
+            changed();
+            started = performance.now();
+          }
+        });
+      } finally {
+        if (started !== undefined) {
+          call.endedAt = Date.now();
+          call.ms = Math.round(performance.now() - started);
+          const state = currentState();
+          call.status = state === "completed" || state === "failed" ? state : "unknown";
+        }
+      }
     };
 
     let previous: Candidate | undefined;
@@ -69,7 +109,7 @@ export async function runChild(child: Child, text: string | Record<string,unknow
       try {
         retry = await attempt(candidate,previous);
       } finally {
-        finish?.(retry ? "failure" : child.state === "completed" ? "success" : "unknown");
+        finish?.(retry ? "failure" : currentState() === "completed" ? "success" : "unknown");
       }
       if (!retry || previous || child.agentId || signal.aborted) return;
       previous = candidate;

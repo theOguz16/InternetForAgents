@@ -59,9 +59,9 @@ dialog code{display:block;background:var(--soft);padding:12px;margin-bottom:12px
 .workspace{max-width:1540px;padding:24px 3.4vw 60px}
 .layout{display:grid;grid-template-columns:1fr 1fr;gap:6vw}
 .panel,.layout>*{min-width:0}
-.layout h2,.directory>.job-title{margin-bottom:24px}
+.layout h2{margin-bottom:24px}
 .layout textarea{margin:8px 0}
-.layout fieldset,.registration{margin:20px 0}
+.layout fieldset{margin:20px 0}
 .check{gap:9px;margin:14px 0;font-weight:400}
 .panel form button+button{margin-left:8px}
 .studioResults{max-width:840px;margin:36px auto}
@@ -79,19 +79,50 @@ table{width:100%;font-size:12px;border-collapse:collapse}
 td,th,caption{text-align:right;border-bottom:1px solid var(--line);padding:10px 4px}
 caption,th:first-child{text-align:left}
 .chosen{color:var(--accent);font-weight:600}
-.agents .result{display:grid;grid-template-columns:minmax(160px,2fr) minmax(120px,1fr) 1.25fr auto;gap:14px;align-items:center;overflow-wrap:anywhere}
-.agents .result p{grid-column:1/-1}
-.register{border-top:1px solid var(--line);padding-top:18px}
-.register summary{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}
-.register[open] summary{margin-bottom:16px}
-.registration>div{display:flex;gap:10px;margin-top:6px}
-.register>small{display:block}
 @media(max-width:800px){
 .top{height:104px;align-items:flex-start;padding:14px 18px}
 .top nav{top:54px;gap:24px}
 .account{right:16px;top:10px}.profile span{display:none}
 .content,.workspace{padding:18px 16px 48px}
 .layout{grid-template-columns:1fr;gap:36px}
-.agents .result{grid-template-columns:1fr auto;gap:6px}
-.registration>div{flex-direction:column}
 }
+
+.step-details { overflow-wrap: anywhere }
+.step-details summary { width: fit-content; color: var(--ink) }
+.step-details[open] summary { margin-bottom: 10px }
+.step-details .call-row { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; border-top: 1px solid var(--line); padding: 7px 0; font-variant-numeric: tabular-nums }
+.step-details .call-row:first-of-type, .step-details div + .call-row { margin-top: 5px }
+.step-details .call-row > :first-child { color: var(--ink) }
+
+.quick-heading{min-height:38px;margin-bottom:22px}
+.quick-heading h1{font-size:26px;letter-spacing:-.9px;font-weight:580;margin:0}
+.quick{gap:24px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.quick>section{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.2vw,30px)}
+.quick form{display:grid;gap:0}
+.modes{display:flex;padding:3px;background:var(--soft);border-radius:9px;margin-bottom:24px}
+.modes button{flex:1;border-color:transparent;background:transparent;color:var(--muted);padding:0 5px}
+.modes button[aria-pressed=true]{background:white;border-color:var(--line);color:var(--ink);box-shadow:0 1px 2px #25292409}
+.quick textarea{padding:14px;margin:8px 0 22px;min-height:140px}
+.quick fieldset{margin:0}
+.quick legend{padding:0;margin-bottom:10px}
+.skill-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skill-list label{position:relative;display:flex;gap:9px;align-items:center;padding:11px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400;cursor:pointer;color:#565951}
+.skill-list input[type=checkbox]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.skill-list label:has(:checked){color:#284c40;background:#eff5f1;border-color:#8ea99b}
+.skill-list label:has(:checked)::after{content:"✓";margin-left:auto}
+.skill-list label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.skill-list label:hover{border-color:#8ea99b}
+.skill-list+small{display:block;margin-top:12px}
+.quick .quick-submit{height:43px;margin-top:24px}
+.quick .results h2{font-size:17px;letter-spacing:-.35px;margin:0}
+.quick .results>.row{margin-bottom:18px}
+.preview-line{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:18px 0}
+.preview-line .icon{color:var(--accent)}
+.preview-line small{margin-left:auto}
+.preview p{font-size:13px;margin-top:10px}
+.quick .result:last-child{padding-bottom:0}
+.quick .step-details{margin:16px 0 0}
+.quick .step-details summary{color:var(--accent);font-weight:500}
+@media(max-width:1000px){.skill-list{grid-template-columns:1fr}}
+@media(max-width:800px){.quick{grid-template-columns:1fr;gap:16px}.quick-heading{margin-bottom:14px}.skill-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:475px){.skill-list{grid-template-columns:1fr}.modes .icon{display:none}.quick textarea{height:145px}}

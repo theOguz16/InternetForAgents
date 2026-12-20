@@ -69,6 +69,10 @@ export function preparePublished(definition: unknown, lookup?: Lookup, path:stri
     }
     children.push({ required:step.required, agentId:step.agentId, stepId: step.id, skill, state: "waiting" });
   }
+  plan.workflow.steps.forEach((step,index) => {
+    const source = step.input.text;
+    if (source?.source === "step") children[index].dependsOn = [source.step];
+  });
   // Once a version opts into explicit exports, unspecified steps stay internal.
   const fields = plan.workflow.steps.some(step => step.exports !== undefined)
     ? Object.fromEntries(plan.workflow.steps.map(step => [step.id, step.exports ?? []]))

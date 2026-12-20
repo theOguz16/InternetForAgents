@@ -22,6 +22,10 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     // Uzak uzman çalışmaya devam etmiş olabilir. Yeni iş göndermeyiz; tamamlanan
     // çocukları koruyup yalnız yarım kalanları belirsiz olarak işaretleriz.
     for (const child of job.children) if (["waiting", "discovering", "working"].includes(child.state)) {
+      if (child.trace) {
+        for (const call of [child.trace.soap, ...child.trace.attempts])
+          if (call.status === "running") call.status = "unknown";
+      }
       child.state = "unknown"; child.error = "personal_restarted";
     }
     const completed = job.children.filter(child => child.state === "completed").length;
@@ -32,6 +36,13 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
   const waiting = new Map<string,Set<()=>void>>();
   const subscribers = new Map<string, Set<Response>>();
   let connections = 0;
+  // Temporary inspector data for browser sessions only. Never persist it in SQLite.
+  const inputs = new WeakMap<Child,unknown>();
+  function browserEvent(job:Job, external:boolean) {
+    if (external) return snapshot(job,true);
+    return {...job, children:job.children.map(c=>({...c, stepInput:inputs.get(c)})),
+      apiResponse:job.exportedFields ? snapshot(job,true) : undefined};
+  }
   const publish = (job: Job) => {
     job.revision++;
     persist(); // Önce diske yazılır; sonra istemciye bildirilen revision kalıcıdır.
@@ -39,7 +50,7 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     for (const response of subscribers.get(job.id) ?? []) {
       // Yavaş okuyucunun sınırsız tampon biriktirmesine izin vermeyiz; yeniden bağlanınca snapshot alır.
       if (response.locals.active && !response.locals.active()) { response.end(); continue; }
-      const writable = response.write(`id: ${job.revision}\nevent: snapshot\ndata: ${JSON.stringify(snapshot(job, Boolean(response.locals.keyId)))}\n\n`);
+      const writable = response.write(`id: ${job.revision}\nevent: snapshot\ndata: ${JSON.stringify(browserEvent(job, Boolean(response.locals.keyId)))}\n\n`);
       if (!writable || job.status !== "running") response.end();
     }
   };
@@ -137,6 +148,8 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     persist(); // Kabul yanıtından önce iş ve anahtar birlikte kalıcılaştırılır.
     reply(job, 202);
     const run = (child: Child, text: string | Record<string,unknown>, signal = AbortSignal.timeout(60000)) => {
+      if (!job.keyId && job.children.includes(child))
+        inputs.set(child,typeof text==="string" ? child.skill==="weather"?{city:text}:{text} : text);
       child.state = "discovering";
       return runChild(child, text, registryUrl, allowedOrigins, signal, () => publish(job), owner, publishedAt, circuit);
     };
@@ -161,7 +174,7 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" });
     res.flushHeaders();
     // Bağlantı ne zaman açılırsa açılsın son durum gönderilir; olay geçmişine bağımlılık yoktur.
-    res.write(`id: ${job.revision}\nevent: snapshot\ndata: ${JSON.stringify(snapshot(job, Boolean(res.locals.keyId)))}\n\n`);
+    res.write(`id: ${job.revision}\nevent: snapshot\ndata: ${JSON.stringify(browserEvent(job, Boolean(res.locals.keyId)))}\n\n`);
     if (job.status !== "running") { res.end(); return; }
     const listeners = subscribers.get(job.id) ?? new Set<Response>();
     listeners.add(res); subscribers.set(job.id, listeners); connections++;

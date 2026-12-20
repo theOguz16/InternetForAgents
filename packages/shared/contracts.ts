@@ -3,7 +3,7 @@ export const profiles = { weather:"ifa-demo/weather", wikipedia: "ifa-demo/wikip
 export type Specialist = keyof typeof profiles;
 export interface TextInput { text: string }
 export interface SpecialistResult { profile: string; mode: "fixture" | "deterministic" | "model" | "external"; output: unknown }
-export interface SpecialistHandler { readonly mode: SpecialistResult["mode"]; execute(input: TextInput): Promise<SpecialistResult> }
+export interface SpecialistHandler { readonly mode: SpecialistResult["mode"]; execute(input: TextInput, reportGateway?: (start:number) => void): Promise<SpecialistResult> }
 const ajv = new Ajv({ allErrors: true });
 // Aynı şemalar çalışma anında doğrulanır ve ekip için JSON olarak yayımlanır.
 export const schemas = Object.fromEntries(Object.entries(profiles).map(([role, profile]) => {

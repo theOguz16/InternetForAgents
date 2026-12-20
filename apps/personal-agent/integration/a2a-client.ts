@@ -46,13 +46,21 @@ export async function invokeAgent(
     capabilities: { streaming: true }, defaultInputModes: ["application/json"], defaultOutputModes: ["application/json"],
     skills: [{ id: cap.skillId, name: profile, description: profile, tags: ["text"] }] }));
   let state = TaskState.TASK_STATE_UNSPECIFIED;
+  let grpcReported = false;
+  let grpc: NonNullable<Child["trace"]>["grpc"];
   let result: SpecialistResult | undefined;
   // Görev çıktısını okur ve geçerliliğini kontrol eder. (Tek parça artifact)
   const readArtifact = (artifact: Artifact) => {
-    const wire = Artifact.toJSON(artifact) as { parts?: { mediaType?:string; data?: unknown }[] };
+    const wire = Artifact.toJSON(artifact) as { metadata?: {ifaGrpc?:unknown;start?:unknown;end?:unknown}; parts?: { mediaType?:string; data?: unknown }[] };
     if (wire.parts?.length !== 1 || wire.parts[0].mediaType !== "application/json" || !contract.verifies(wire.parts[0].data,invocationId)) throw new Error("invalid_artifact");
     const {mode,output}=wire.parts[0].data;
     if(hybrid && ((mode==="model" && !grant) || (mode!=="model" && policy==="always"))) throw Error("invalid_llm_mode");
+    grpcReported = mode === "model" && wire.metadata?.ifaGrpc === true;
+    const {start,end} = wire.metadata ?? {};
+    const sentAt = child.trace?.attempts.at(-1)?.startedAt;
+    grpc = grpcReported && typeof start==="number" && typeof end==="number" &&
+      sentAt!==undefined && start>=sentAt && end>=start && end<=Date.now()
+      ? {startedAt:start,endedAt:end,ms:end-start,status:"completed"} : undefined;
     result = {profile,mode,output};
     if (child.skill!=="dynamic" && !validResult(profile,result)) throw Error("invalid_artifact");
   };
@@ -91,6 +99,7 @@ export async function invokeAgent(
   }
   // Görev durumu ve çıktısı güncellenir. (Terminal durum)
   if (state === TaskState.TASK_STATE_COMPLETED && result) {
+    if (child.trace && grpcReported) { child.trace.grpcReported = true; child.trace.grpc = grpc; }
     child.state = "completed"; child.output = result;
   }
   // Görev durumu başarısız veya iptal edilmişse, hata kodu güncellenir. (Terminal durum)

@@ -33,3 +33,20 @@ test('Missing and ambiguous articles and HTTP failures return no fabricated resu
   for(const text of ['A|B','  ','a'.repeat(201)])await assert.rejects(handler.execute({text}));
   assert.equal(calls,0);
 });
+
+test('Missing exact title accepts only a unique spelling match, regardless of search rank',async()=>{
+  const junior={...page,title:'Robert Downey Jr.',pageid:123};
+  const senior={...page,title:'Robert Downey Sr.',pageid:456};
+  for (const pages of [[senior,junior],[senior],[junior,{...junior,title:'Robert Downey Jr'}],[]]) {
+    const calls=[];
+    const agent=wikipedia(async url=>{
+      calls.push(url);
+      return calls.length===1?response({missing:true}):Response.json({query:{pages}});
+    });
+    const result=agent.execute({text:'robert downey jr'});
+    if(pages[1]===junior) assert.equal((await result).output.title,junior.title);
+    else await assert.rejects(result,/article_unavailable/);
+    assert.equal(calls.length,2);
+    assert.equal(calls[1].searchParams.get('gsrsearch'),'robert downey jr');
+  }
+});

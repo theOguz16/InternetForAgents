@@ -28,11 +28,12 @@ export function mountSpecialist(app: Express, role: Specialist, baseUrl: string,
         const { capability, invocationId, input } = parts[0].data;
         const args = input;
         if (!validInput(profile,args)) throw Error("invalid_input");
-        const result = await business.execute(args);
+        let gateway: {ifaGrpc:true;start:number;end:number} | undefined;
+        const result = await business.execute(args, start => { gateway = {ifaGrpc:true,start,end:Date.now()}; });
         const data = { contract:"ifa-result.v1", capability, invocationId, mode:result.mode, output:result.output };
         if (!contract.verifies(data,invocationId)) throw Error("invalid_output");
         if (!validResult(profile, result) || result.mode !== business.mode) throw new Error("Geçersiz uzman çıktısı");
-        const artifact = Artifact.fromJSON({ artifactId: `${task.id}-result`, name: profile, parts: [{ mediaType: "application/json", data }] });
+        const artifact = Artifact.fromJSON({ metadata: gateway, artifactId: `${task.id}-result`, name: profile, parts: [{ mediaType: "application/json", data }] });
         bus.publish(AgentEvent.artifactUpdate(TaskArtifactUpdateEvent.fromJSON({ taskId: task.id, contextId: task.contextId, artifact: Artifact.toJSON(artifact), lastChunk: true })));
         status(TaskState.TASK_STATE_COMPLETED);
       } catch {

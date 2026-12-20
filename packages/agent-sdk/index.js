@@ -51,13 +51,16 @@ export function createAgent({origin,service,capability,execute,gatewayPort=Numbe
         const policy=hybrid ? llm?.policy??'never' : 'never';
         const available=policy!=='never' && !!llm?.grant;
         if(policy==='always'&&!available) throw Error('llm_unavailable');
+        let gateway;
         let attempted=false, used=false, active=true;
         const context={invocationId,llm:Object.freeze({
           policy,available,
           async generate({prompt}) {
             if(!active || !available || attempted) throw Error('llm_not_allowed');
             attempted=true;
+            const start=Date.now();
             const text=await generate(prompt,llm.grant,gatewayPort);
+            gateway={ifaGrpc:true,start,end:Date.now()};
             used=true;
             return text;
           }
@@ -68,7 +71,7 @@ export function createAgent({origin,service,capability,execute,gatewayPort=Numbe
         const mode=hybrid?(used?'model':'deterministic'):executionMode;
         const data={contract:'ifa-result.v1',capability,invocationId,mode,output};
         if(!contract.verifies(data,invocationId)) throw Error('invalid_response');
-        const artifact = Artifact.fromJSON({artifactId:ctx.taskId+'-result', name:profile,
+        const artifact = Artifact.fromJSON({metadata:gateway,artifactId:ctx.taskId+'-result', name:profile,
           parts:[{mediaType:'application/json',data}]});
         bus.publish(AgentEvent.artifactUpdate(TaskArtifactUpdateEvent.fromJSON({
           ...ids,artifact:Artifact.toJSON(artifact),lastChunk:true

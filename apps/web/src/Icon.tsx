@@ -1,4 +1,7 @@
 const paths = {
+  key:'M13 11a6 6 0 1 0-1 3l-3 3H6v3H3v-4zM17 7h.01',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+  refresh:'M20 10a8 8 0 0 0-14-3L4 10m0-6v6h6m-6 4a8 8 0 0 0 14 3l2-3m0 6v-6h-6',
   dynamic:'M4 4h16v16H4zM8 12h8M12 8v8',
   composite:'M3 3h7v7H3zM14 14h7v7h-7zM10 6h8v8',
   translate:'M3 5h12M9 2v3m3 0c-1 6-4 9-9 12m2-9c1 3 3 5 6 7m1 6 5-13 5 13m-8-5h6',
