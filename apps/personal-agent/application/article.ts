@@ -17,11 +17,15 @@ function detected(child: Child) {
 
 export async function runArticle(children: Child[], text: string, run: (child: Child, text: string, signal?: AbortSignal) => Promise<void>) {
   const [rules, translation, ...consumers] = children;
+  translation.dependsOn = ["language"];
+  for (const consumer of consumers) consumer.dependsOn = ["translate"];
   await run(rules, text);
   let language = detected(rules);
   if (language === "und") {
     // Tek bir ikinci görüş al. Servis hatalarını dil belirsizliğiyle karıştırma.
     const second: Child = { skill: "languageModel", state: "discovering" };
+    second.dependsOn = ["language"];
+    translation.dependsOn = ["languageModel"];
     children.splice(1, 0, second);
     await run(second, text);
     language = detected(second);
@@ -32,6 +36,9 @@ export async function runArticle(children: Child[], text: string, run: (child: C
     return;
   }
 
+  if (language === "tr") {
+    for (const consumer of consumers) consumer.dependsOn = translation.dependsOn;
+  }
   const results = await execute({ text }, async (step, input, signal) => {
     const child = children.find(c => c.skill === step.id);
     if (!child || step.capability.id !== "ifa-demo/" + child.skill || step.capability.version !== "1.0.0"

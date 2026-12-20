@@ -78,7 +78,7 @@ def run(payload):
       <div><span>İlk bağlantı için API anahtarı gerekli.</span>
         <button className="secondary" onClick={keys.open}>API anahtarı al</button></div>:
       <>
-        <div><button className="plain" onClick={keys.open}>API anahtarı mevcut</button>
+        <div><button className="plain" onClick={keys.open}>Anahtarları yönet</button>
           {active&&<button className="plain" onClick={()=>{add(true);select('');fail('')}}>Yeni adres</button>}
         </div>
         {active?<>

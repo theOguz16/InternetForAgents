@@ -1,6 +1,7 @@
 import type { Parameter } from '../../personal-agent/domain/workflow';
 import { type Payload, checkPayload } from '../../personal-agent/domain/parameters';
 import {ServicePanel} from "./ServicePanel";
+import {StepDetails,type StepInfo} from "./StepDetails";
 import {Icon} from './Icon';
 import {useEffect,useRef,useState} from 'react';
 import {parametersFor,type Capability,arrange,canLink,decode,encode,skills,tools,type Block,type Skill,type Composite,textPort,optionalSource} from './flow';
@@ -11,7 +12,15 @@ import article from '../../../examples/workflows/article-analysis.json';
 import './builder.css';
 
 type Agent={manifest?:{capabilities:Capability[]};id:string;name:string;profiles:string[];mine?:boolean;visibility?:string};
-type Props={agents:Agent[];locked:boolean;follow:(id:string)=>void;states:Record<string,string>};
+type Props={
+  agents:Agent[];
+  locked:boolean;
+  follow:(id:string,ref:{id:string;version:string})=>void;
+  jobFlow:string;
+  status:string|null;
+  onActive:(key:string)=>void;
+  steps:Record<string, StepInfo & {state:string;label:string}>;
+};
 const example=()=>decode(article as WorkflowDefinition);
 function remember(id:string,nodes:Block[]){
   try { localStorage.setItem('ifa-layout/'+id,JSON.stringify(nodes.map(({id,x,y})=>({id,x,y})))); } catch {}
@@ -32,7 +41,7 @@ async function api(path:string,method='GET',data?:unknown,key?:string){
   if(!r.ok) throw Error(({stale_revision:'Taslak başka bir yerde değişti. Yeniden açın.',version_or_revision_conflict:'Sürüm kullanılmış. Yeni bir sürüm girin.',provider_unavailable:'Sabit sağlayıcı uygun değil. Adım ayarlarını kontrol edin.',invalid_composite:'Alt akış sürümünü, çıktılarını ve döngüleri kontrol edin.',invalid_workflow:'Sürümü ve bağlantıları kontrol edin.'} as Record<string,string>)[result.error]??'İşlem başarısız. Oturumunuzu kontrol edin.');
   return result;
 }
-export function Builder({agents,locked,follow,states}:Props){
+export function Builder({agents,locked,follow,steps,jobFlow,status,onActive}:Props){
   const available=agents.filter(a=>a.mine||a.visibility!=='deprecated').flatMap(a=>a.manifest?.capabilities??[]);
   const dynamic=[...new Map(available.filter(c=>!c.id.startsWith('workflow/') &&
     !(c.version==='1.0.0'&&skills.some(s=>tools[s][1]===c.id))).map(c=>[c.id+'@'+c.version,c])).values()];
@@ -59,11 +68,15 @@ export function Builder({agents,locked,follow,states}:Props){
     return [[p.name,p.type==='number'?Number(raw):p.type==='boolean'?raw==='true':raw]];
   }));
   const [text,write]=useState('Students planted trees in the school garden.');
-  const [tracking,track]=useState(false);
+
   const drag=useRef<{x:number;y:number;left:number;top:number;scale:number}|null>(null);
   const retry=useRef({body:'',key:''});
   const current=nodes.find(n=>n.id===selected);
   const released=!!draft && !dirty && versions.includes(version);
+  const active = released ? draft.id+'@'+version : '';
+  useEffect(()=>onActive(active),[active,onActive]);
+  const tracking = !!active && active===jobFlow;
+  const step = tracking ? steps[selected] : undefined;
   const path=released?'/'+draft.id+'/versions/'+version+'/execute':'';
   const [catalog,setCatalog]=useState<Composite[]>([]);
   const refresh=async()=>{
@@ -77,7 +90,7 @@ export function Builder({agents,locked,follow,states}:Props){
     try{await fn()}catch(e){fail(e instanceof Error?e.message:'İşlem başarısız.')}finally{wait(false)}
   }
   function change(next=nodes){
-    set(next);edit(true); mark(true);track(false);say('');fail('');link(null);
+    set(next);edit(true); mark(true);say('');fail('');link(null);
   }
   function update(id:string,patch:Partial<Block>){
     change(nodes.map(n=>n.id===id?{...n,...patch}:n));
@@ -139,25 +152,31 @@ export function Builder({agents,locked,follow,states}:Props){
   }
   async function open(id:string){
     if(edited && dirty && !confirm('Kaydedilmemiş düzenlemeler silinsin mi?'))return;
+    if(id==='article-template'){
+      setParams([]);setValues([]);set(example());setLegacy(false);edit(false);select('translate');link(null);
+      name('Makale analizi');identify(article.id);number(article.version);save(null);mark(true);releases([]);
+      write('Students planted trees in the school garden.');return;
+    }
     if(id==='weather-template'){
       const def=weather as WorkflowDefinition;
       setParams(def.parameters!);setValues(['Ankara','TR','3','true']);set(decode(def));setLegacy(false);
       edit(false);select('weather');link(null);name(def.title);identify(def.id);number(def.version);
-      save(null);mark(true);track(false);releases([]);return;
+      save(null);mark(true);releases([]);return;
     }
     if(id==='wiki-template'){
       const def=research as WorkflowDefinition;
       setParams([]);setValues([]);set(decode(def));setLegacy(false);edit(false);select('wikipedia');link(null);name(def.title);
-      identify(def.id);number(def.version);save(null);mark(true);track(false);releases([]);write('Nikola Tesla');
+      identify(def.id);number(def.version);save(null);mark(true);releases([]);write('Nikola Tesla');
       return;
     }
     const data=id?await api('/'+id):null;
+    write('');
     const def:WorkflowDefinition=data?.definition??article;
     const next=id?restore(id,decode(def,catalog,dynamic)):[];
     setParams(def.parameters??[]);setValues([]);
     setLegacy(!!id && !def.steps.some(step=>step.exports!==undefined));
     edit(false);set(next); select(next[0]?.id??'');link(null);name(id?def.title:'Yeni akış');identify(id?def.id:'ifa-demo/flow-'+crypto.randomUUID().slice(0,8));
-    number(def.version);save(id?{id,revision:data.revision}:null);mark(!id);track(false);
+    number(def.version);save(id?{id,revision:data.revision}:null);mark(!id);
     releases(data?.versions.map((v:{version:string})=>v.version)??[]);
   }
   async function persist(){
@@ -174,21 +193,28 @@ export function Builder({agents,locked,follow,states}:Props){
     const body=JSON.stringify([path,payload]);
     if(retry.current.body!==body)retry.current={body,key:crypto.randomUUID()};
     const result=await api(path,'POST',payload,retry.current.key);
-    retry.current.body='';track(true);follow(result.jobId);
+    retry.current.body='';follow(result.jobId,{id:draft!.id,version});
   }
   const width=Math.max(630,...nodes.map(n=>n.x+200));
   const height=Math.max(392,...nodes.map(n=>n.y+140));
   return <section className="builder">
-    <div className="toolbar">
+    <div className="flow-heading row">
+      <h1>Akışlar</h1>
+      <div className="flow-library">
       <select aria-label="Kayıtlı akışlar" disabled={busy} value={draft?.id??''} onChange={e=>act(()=>open(e.target.value))}>
         <option value="">Akışlarım</option>{list.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
-        <optgroup label="Şablonlar"><option value="wiki-template">Wikipedia araştırması</option><option value="weather-template">Hava durumu</option></optgroup>
       </select>
-      <button disabled={busy} onClick={()=>act(()=>open(''))} className="plain"><Icon name="plus"/>Yeni</button>
+      <select aria-label="Şablonlar" disabled={busy} value="" onChange={e=>act(()=>open(e.target.value))}>
+        <option value="" disabled>Şablonlar</option><option value="article-template">Makale analizi</option><option value="wiki-template">Wikipedia araştırması</option><option value="weather-template">Hava durumu</option>
+      </select>
+      <button disabled={busy} onClick={()=>act(()=>open(''))} className="primary"><Icon name="plus"/>Yeni akış</button>
+      </div>
+    </div>
+    <div className="toolbar">
       <input className="flowname" aria-label="Akış adı" disabled={busy} maxLength={200} value={title} onChange={e=>{name(e.target.value);change()}}/>
       <span className="v">v</span><input className="version" aria-label="Sürüm" disabled={busy} value={version} onChange={e=>{number(e.target.value);change()}}/>
-      <button className={!dirty?"":"primary"} disabled={busy||!dirty||!nodes.length} onClick={()=>act(persist)}>Kaydet</button>
-      <button className="primary" disabled={busy||dirty||released} onClick={()=>act(async()=>{
+      <button className={!dirty?"":"primary"} disabled={busy||!dirty||!nodes.length||versions.includes(version)} onClick={()=>act(persist)}>Kaydet</button>
+      <button className="primary" disabled={busy||dirty||released||!draft} onClick={()=>act(async()=>{
         await api('/'+draft!.id+'/versions','POST',{revision:draft!.revision});releases([version,...versions]);say('Sürüm yayımlandı.');await refresh();
       })}>{released?'✓ Yayımlandı':'Yayımla'}</button>
     </div>
@@ -211,15 +237,16 @@ export function Builder({agents,locked,follow,states}:Props){
           if(cap)addCapability(cap,x,y);
           else if(skills.includes(s))add(s,x,y);
         }}>
+          {!nodes.length && <p className="empty-board">Başlamak için bir uzman seç veya buraya sürükle.</p>}
           <svg width={width} height={height} aria-hidden="true">
             {nodes.map(n=>{
               const parent=nodes.find(p=>p.id===n.from);
               const x=parent?parent.x+176:128,y=parent?parent.y+40:196;
-              return <path key={n.id} className={selected===n.id?'lit':''} d={`M${x} ${y} C${x+42} ${y} ${n.x-42} ${n.y+40} ${n.x} ${n.y+40}`}/>
+              return <path key={n.id} data-state={tracking?steps[n.id]?.state:undefined} className={selected===n.id?'lit':''} d={`M${x} ${y} C${x+42} ${y} ${n.x-42} ${n.y+40} ${n.x} ${n.y+40}`}/>
             })}
           </svg>
           <button className="rootnode" onClick={()=>link('')}><Icon name="text"/>{params.length?'Girdiler':'Metin'}</button>
-          {nodes.map((n,i)=><div key={n.id} className={'block '+(selected===n.id?'active ':'')+(source===n.id?'linking':'')} style={{left:n.x,top:n.y}}>
+          {nodes.map((n,i)=><div key={n.id} data-state={tracking?steps[n.id]?.state:undefined} className={'block '+(selected===n.id?'active ':'')+(source===n.id?'linking':'')} style={{left:n.x,top:n.y}}>
             <button className="port in" aria-label={n.id+' giriş'} onClick={()=>source!==null?connect(source,n.id):select(n.id)}/>
             <button className="grip" onPointerDown={e=>{
               select(n.id);if(window.matchMedia("(max-width:540px)").matches)return;drag.current={x:e.clientX,y:e.clientY,left:n.x,top:n.y,scale:e.currentTarget.getBoundingClientRect().width/176};e.currentTarget.setPointerCapture(e.pointerId);
@@ -227,8 +254,9 @@ export function Builder({agents,locked,follow,states}:Props){
               const d=drag.current;if(!d||!e.currentTarget.hasPointerCapture(e.pointerId))return;
               set(prev=>prev.map(p=>p.id===n.id?{...p,x:Math.max(8,d.left+(e.clientX-d.x)/d.scale),y:Math.max(8,d.top+(e.clientY-d.y)/d.scale)}:p));
             }} onLostPointerCapture={()=>{drag.current=null;if(draft)remember(draft.id,nodes)}} onClick={()=>{select(n.id);if(source!==null)connect(source,n.id)}}>
-              <Icon name={n.skill}/><small>{String(i+1).padStart(2,'0')} · {tracking&&states[n.id] || (n.required===false?'İsteğe bağlı':n.agentId||n.composite?'Sabit':'Dinamik')}</small>
-              <span>{label(n)}</span>
+              <Icon name={n.skill}/><small>{String(i+1).padStart(2,'0')} · {tracking&&steps[n.id]?.label || (n.required===false?'İsteğe bağlı':n.agentId||n.composite?'Sabit':'Dinamik')}</small>
+              <span title={label(n)}>{label(n)}</span>
+              {tracking && steps[n.id]?.trace && <b className="protocol">{['SOAP',steps[n.id].trace?.attempts.length?'A2A':'',steps[n.id].trace?.grpcReported?'gRPC':''].filter(Boolean).join(' → ')}</b>}
               <em>{n.from?'Adım '+(nodes.findIndex(p=>p.id===n.from)+1):'Metin'} → {i+1}</em>
             </button>
             {textPort(n)&&<button className="port out" aria-label={n.id+' çıkış'} onClick={()=>link(source===n.id?null:n.id)}/>}
@@ -238,6 +266,7 @@ export function Builder({agents,locked,follow,states}:Props){
       <aside><h3>Seçili adım</h3>
         {!current?<p>Bir adım ekle.</p>:<>
         <h4><Icon name={current.skill}/>{label(current)}</h4>
+        {step && <div className="node-report"><strong>{step.label}</strong><StepDetails step={step} labels={{}}/></div>}
         {current.capability&&<small>{current.capability.description}</small>}
         {current.capability?.executionMode==='hybrid'&&<label>Model kullanımı
           <select value={current.llmPolicy??'auto'} onChange={e=>update(selected,{llmPolicy:e.target.value as Block['llmPolicy']})}>
@@ -287,13 +316,18 @@ export function Builder({agents,locked,follow,states}:Props){
         }}><Icon name="trash"/>Kaldır</button></>}
       </aside>
     </div>
-    <div className="bar"><small>{source!==null?'Hedef adımı seç.':dirty?'Taslak':released?'Yayında · '+version:'Taslak · revizyon '+draft?.revision}{message && ' · '+message}</small>
+    <div className="bar">
+      {tracking && <a href="#job-results">{status} · Sonuçlara git ↓</a>}
+      <small role="status">{source!==null?'Hedef adımı seç.':dirty?'Kaydedilmemiş taslak':released?'Yayında · '+version:'Kaydedildi · Çalıştırmak için yayımla'}{message && ' · '+message}</small>
       {source!==null&&<button onClick={()=>link(null)}>Vazgeç</button>}
       <button onClick={()=>{const next=arrange(nodes);set(next);if(draft)remember(draft.id,next)}} className="plain"><Icon name="align"/>Hizala</button></div>
     {error&&<p className="error" role="alert">{error}</p>}
     {dirty&&versions.includes(version)&&<p>Yeni sürüm için sürüm numarasını artır.</p>}
     {nodes.some(n=>n.skill==='wikipedia')&&<p>Wikipedia adımının girdisi Türkçe Vikipedi’ye madde başlığı olarak gönderilir (en fazla 200 karakter).</p>}
     {nodes.some(n=>n.skill==='weather')&&<p>Şehir ve ülke Open-Meteo’ya gönderilir. Ülke kodu iki harf, tahmin süresi 1–7 gün olmalı.</p>}
+    <div className="row run-heading"><h3>Akışı çalıştır</h3>
+      {!released && <small>{dirty?'Önce taslağı kaydet ve yayımla.':'Taslağı yayımladıktan sonra çalıştırabilirsin.'}</small>}
+    </div>
     <details className="params"><summary>Girdi alanları · {params.length||'text'}</summary>
       {params.map((p,i)=>{
         const patch=(data:Partial<Parameter>)=>configure(params.map((f,j)=>j===i?{...f,...data}:f));
@@ -306,7 +340,7 @@ export function Builder({agents,locked,follow,states}:Props){
       <button className="plain" disabled={params.length>=16} onClick={()=>configure([...params,{name:'field'+(params.length+1),type:'string',required:true}])}>+ Alan ekle</button>
       {params.length>0&&<small>Başlangıç adımlarında gönderilecek alanları seç.</small>}
     </details>
-    <div className="launch">{params.length?<div className="param-values">{params.map((p,i)=>{
+    <div className="launch" inert={busy}>{params.length?<div className="param-values">{params.map((p,i)=>{
       const fill=(v:string)=>setValues(params.map((_,j)=>j===i?v:values[j]??''));
       return <label key={i}>{p.name}{!p.required?' (isteğe bağlı)':''}
         {p.type==='boolean'?<select value={values[i]??''} onChange={e=>fill(e.target.value)}><option value="">Seç</option><option value="true">Evet</option><option value="false">Hayır</option></select>:

@@ -78,6 +78,13 @@ test('HTTP: kayıt → keşif → paralel A2A → kullanıcı SSE, idempotency v
   const stream = await fetch(`${partial}/v1/jobs/${partialJob.id}/events`, { signal: AbortSignal.timeout(10000) });
   const snapshots = (await stream.text()).split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)));
   assert.equal(snapshots.at(-1).status, 'partial');
+  const language=snapshots.at(-1).children.find(c=>c.skill==='language');
+  assert.deepEqual(language.stepInput,{text:body.text});
+  assert.ok(language.trace.soap.startedAt<=language.trace.soap.endedAt);
+  assert.ok(language.trace.soap.endedAt<=language.trace.attempts[0].startedAt);
+  assert.ok(language.trace.attempts[0].startedAt<=language.trace.attempts[0].endedAt);
+  const stored=await (await fetch(personal+'/v1/jobs/'+job.id)).json();
+  assert.ok(stored.children.every(child=>!Object.hasOwn(child,'stepInput')));
 });
 
 test('SQLite: Personal iş/anahtar geri yükleme ve yarım işi tekrar göndermeme', async t => {
@@ -463,6 +470,12 @@ test('Dinamik sağlayıcı kesin hatada değişir, sabit veya belirsiz görev ye
   assert.equal(result.state,'completed');
   assert.equal(result.selectedAgent.id,'1');
   assert.match(result.selectionReason,/Agent 0/);
+  assert.equal(result.trace.soap.candidates,2);
+  assert.deepEqual(result.trace.attempts.map(a=>[a.agent,a.status]),[
+    ['Agent 0','failed'], ['Agent 1','completed']
+  ]);
+  for (const call of [result.trace.soap,...result.trace.attempts]) assert.ok(call.ms>=0);
+  assert.equal(result.trace.grpcReported,undefined);
   assert.equal(result.error,undefined);
   assert.deepEqual(calls,['first','backup']);
   assert.equal((await run('0')).state,'failed');

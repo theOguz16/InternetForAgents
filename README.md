@@ -144,7 +144,7 @@ Dinamik seçimde bağlantı kurulamazsa veya agent A2A üzerinden başarısızl�
 Yerel demoda uzman dizininden `http://127.0.0.1:4107/.well-known/agent-card.json` adresini kaydet. Ek anahtar kelime uzmanını ilk kaydeden hesap yönetir. Bu, yerel demo için bir sahiplik varsayımıdır. Önceden kayıtlı ve otomatik eklenen sistem uzmanları ortak kalır.
 
 - Yeni kayıt özel başlatılabilir. Açık bir kaydı özel yapınca 30 günlük geçiş başlar. Sahibi bu kararı geri alabilir.
-- Makale örneğini yayımlarken boş sağlayıcı alanı dinamik seçim yapar. Uygun aktif adaylar önce gelir. Seçim anındaki profil uyumu, sonuç kalitesi veya çevrimiçi olma garantisi vermez.
+- Akışlar → Şablonlar → Makale analizi içinde her adımın sağlayıcısını “Dinamik seçim” olarak bırakabilirsin. Uygun aktif adaylar önce gelir. Seçim anındaki profil uyumu, sonuç kalitesi veya çevrimiçi olma garantisi vermez.
 - Adımda `agentId` varsa yalnız o agent seçilir. Geçişteki agent’a diğer hesaplar yeni sürüm sabitleyemez. Önceden yayımlanmış sürümlerin erişimi süre sonunda kesilir. Sahip kendi özel sürümlerinde erişimi korur.
 - Dizin açıldığında veya yenilendiğinde etkilenen sabit sürümler gösterilir. Harici bildirim ve herkese açık workflow paylaşımı yoktur.
 - `npm run demo:llm` ve `npm run demo` Registry ile Personal arasında ortak bir gizli değer üretir. Bunları elle başlatırken aynı rastgele `REGISTRY_TOKEN` değerini ver. Doğrudan harici agent erişimi için sağlayıcının kendi erişim kontrolü gerekir.

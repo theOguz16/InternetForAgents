@@ -42,7 +42,18 @@ async function main() {
     const client = new IfaClient({apiKey:token,baseUrl});
     const result = await client.run('research','Nikola Tesla');
     const [[,job]]=store.load().jobs;
+    for (const child of job.children) {
+      assert.equal(child.trace?.soap.status, 'completed', child.stepId);
+      assert.equal(child.trace.attempts.at(-1)?.status, 'completed', child.stepId);
+      assert.equal(Boolean(child.trace.grpcReported), child.stepId === 'summary', child.stepId);
+      if (child.stepId === 'summary') {
+        const {grpc,attempts}=child.trace;
+        assert.ok(grpc && grpc.startedAt >= attempts.at(-1).startedAt && grpc.endedAt <= attempts.at(-1).endedAt);
+      }
+      if (child.stepId !== 'wikipedia') assert.deepEqual(child.dependsOn, ['wikipedia']);
+    }
     const steps=job.children.map(child=>({
+      protokol:child.trace.grpcReported ? "SOAP → A2A → gRPC" : "SOAP → A2A",
       adim:child.stepId, durum:child.state, mod:child.output?.mode,
       model:child.output?.output?.model??'-'
     }));

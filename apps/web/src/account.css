@@ -1,0 +1,36 @@
+.login:has(.access-form){max-width:460px;padding-top:clamp(36px,12vh,130px)}
+.login .access-form{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,34px)}
+.login:has(.access-form) .brand{justify-content:center;margin-bottom:26px}
+.access-form button.plain{margin-bottom:-8px}
+.account-sheet[open]{width:min(540px,94vw);padding:0;border:1px solid var(--line);max-height:90dvh;overscroll-behavior:contain}
+.account-sheet header,.key-manager,.account-sheet>.identity-row{padding:20px 26px}
+.account-sheet header{padding-block:16px 0}
+.account-sheet header h2{font-size:21px}
+.account-sheet .identity-row{display:flex;align-items:center;gap:14px}
+.identity-row>span{display:grid;place-items:center;background:#e9efe9;border-radius:50%;width:42px;height:42px;color:var(--accent);font-weight:600;flex:none}
+.identity-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.identity-row small,.identity-row strong{display:block}
+.identity-row strong{font-weight:550}
+.key-manager{border-top:1px solid var(--line)}
+.key-manager h3{font-size:16px;letter-spacing:-.35px}
+.account-sheet .key-manager p{font-size:13px;margin:10px 0 16px}
+.key-manager .key-item{border-top:1px solid var(--line);padding:14px 0}
+.key-item:last-child{padding-bottom:0}
+.key-item .icon{color:var(--muted)}
+.key-item strong{font-family:ui-monospace,monospace;font-weight:500}
+.key-item button.revoke:enabled{color:var(--danger)}
+.key-item .confirm-revoke:enabled{background:var(--danger);border-color:var(--danger);color:white}
+.issued-key,.no-keys,.confirm-key{border-radius:10px;background:var(--soft);padding:16px;margin-top:12px;font-size:13px}
+.no-keys{text-align:center;color:var(--muted)}
+.confirm-key{background:#fbf5f2}
+.key-manager .confirm-key p{margin-top:0;color:var(--ink)}
+.issued-key{background:#eff5f1;margin-bottom:18px}
+.account-sheet .issued-key code{background:white;padding:12px;user-select:all;margin:10px 0 14px}
+@media(max-width:500px){
+  .account-sheet header,.key-manager,.account-sheet>.identity-row{padding:16px}
+  .account-sheet .identity-row{gap:10px}
+  .account-sheet button{padding-inline:9px}
+  .key-manager>.row{gap:8px}
+  .key-manager h3{font-size:14px}
+  .key-manager .primary .icon{display:none}
+}
