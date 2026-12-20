@@ -1,3 +1,4 @@
+import { Architecture } from "./Architecture";
 import {Results} from "./Results";
 import { Directory, type Agent } from "./Directory";
 import { StepDetails, type StepInfo } from "./StepDetails";
@@ -25,6 +26,7 @@ function App() {
   const [activeFlow,setActiveFlow] = useState("");
   const [page,go]=useState('Akışlar');
   const studio=page==='Akışlar';
+  const architecture=page==='Mimari';
   const directory=page==='Uzmanlar';
   const [text, setText] = useState('');
   const [skills, setSkills] = useState<Skill[]>(['summary']);
@@ -130,18 +132,19 @@ function App() {
   const wiki = !article && skills.includes('wikipedia');
   const ready = !locked && !!text.trim() && (article ? canTranslate : skills.length > 0);
   return <><header className="top"><Brand/>
-      <nav>{['Akışlar','Hızlı görev','Uzmanlar'].map(t=><button key={t} aria-current={page===t?'page':undefined} className="plain" onClick={()=>go(t)}>{t}</button>)}</nav>
+      <nav>{['Akışlar','Hızlı görev','Uzmanlar','Mimari'].map(t=><button key={t} aria-current={page===t?'page':undefined} className="plain" onClick={()=>go(t)}>{t}</button>)}</nav>
     </header>
     <main className={studio?'workspace':'content'}>
+    {architecture && <Architecture/>}
     <div hidden={!studio}><Builder agents={agents} locked={locked}
       onActive={setActiveFlow} jobFlow={jobFlow} status={job && labels[job.status]}
       steps={Object.fromEntries((job?.children??[]).map(c=>[c.stepId??'', {...c,label:labels[c.state]??c.state}]))}
       follow={(id,workflowRef)=>{setError('');setJob({id,workflowRef,status:'running',revision:0,children:[]});sessionStorage.setItem('ifa-job',id);void follow(id)}}/></div>
-    {!directory && job && !showResults && locked && <div className="row other-run">
+    {!architecture && !directory && job && !showResults && locked && <div className="row other-run">
       <small>{jobFlow?'Başka bir akış çalışıyor.':'Hızlı görev çalışıyor.'} {connection}</small>
       <button onClick={()=>void follow(job.id)}>Yeniden bağlan</button>
     </div>}
-    {!studio && !directory && <div className="row quick-heading">
+    {!studio && !architecture && !directory && <div className="row quick-heading">
       <h1>Hızlı görev</h1>
       {job && showResults && <button className="plain" disabled={locked} onClick={()=>{
         stream.current?.abort();
@@ -153,7 +156,7 @@ function App() {
         setConnection('Henüz görev yok');
       }}><Icon name="plus"/>Yeni görev</button>}
     </div>}
-    <div hidden={directory} className={studio?'studioResults':'layout quick'}>
+    <div hidden={directory||architecture} className={studio?'studioResults':'layout quick'}>
       <section hidden={studio} className="composer">
         <form onSubmit={submit}>
           {canTranslate && <div className="modes" role="group" aria-label="Çalışma biçimi">
