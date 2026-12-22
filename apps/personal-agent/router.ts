@@ -48,6 +48,7 @@ export function personalRouter(registryUrl: string, allowedOrigins: Set<string>,
     persist(); // Önce diske yazılır; sonra istemciye bildirilen revision kalıcıdır.
     if(job.status!=="running") for(const finish of waiting.get(job.id)??[]) finish();
     for (const response of subscribers.get(job.id) ?? []) {
+      if (response.writableEnded || response.destroyed) { subscribers.get(job.id)?.delete(response); continue; }
       // Yavaş okuyucunun sınırsız tampon biriktirmesine izin vermeyiz; yeniden bağlanınca snapshot alır.
       if (response.locals.active && !response.locals.active()) { response.end(); continue; }
       const writable = response.write(`id: ${job.revision}\nevent: snapshot\ndata: ${JSON.stringify(browserEvent(job, Boolean(response.locals.keyId)))}\n\n`);
