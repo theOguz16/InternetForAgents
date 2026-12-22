@@ -4,7 +4,7 @@ Her geliştirici kendi agent’ını çalıştırır ve hangi işleri yapabildi�
 
 ## Ders demosu
 
-Node.js 24 ile kökte `npm ci` çalıştır. Ollama açıkken ilk kurulumda `npm run benchmark:summary`, ardından `npm run demo:school` çalıştır. [Yerel arayüz](http://127.0.0.1:4002) hazır olduğunda Wikipedia araştırması şablonunu veya İndirim hesapla adımını seç. Bu komut indirim ve [okunabilirlik](agents/readability/README.md) agentlarını da başlatır ve kaydeder.
+Node.js 24 ile kökte `npm ci` çalıştır. Ollama açıkken ilk kurulumda `npm run benchmark:summary`, ardından `npm run demo:school` çalıştır. [Yerel arayüz](http://127.0.0.1:4002) hazır olduğunda Wikipedia araştırması şablonunu veya İndirim hesapla adımını seç. Bu komut indirim, [okunabilirlik](agents/readability/README.md) ve [kişisel veri maskeleme](agents/privacy/README.md) agentlarını da başlatır ve kaydeder.
 
 Demo açıkken ikinci terminalde `npm run check:school` ile canlı [sunum provasını](docs/development/soa-layers.md) çalıştır. İnternet ve yerel model gerekir.
 

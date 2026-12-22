@@ -56,3 +56,16 @@ test('SDK hibrit adım politikası, A2A, gRPC ve tek kullanımlık izin',async t
     assert.equal(calls-before,Number(use));
   }
 });
+
+test('Editör maskeleme adımını kaydedip açınca /maskedText bağlantısını korur',async()=>{
+  const {encode,decode}=require('tsx/cjs/api').require('../apps/web/src/flow.ts',__filename);
+  const {capability:mask}=await import('../agents/privacy/server.mjs');
+  const {capability:measure}=await import('../agents/readability/server.mjs');
+  const nodes=[
+    {id:'mask',skill:'dynamic',capability:mask,from:'',exports:[]},
+    {id:'measure',skill:'dynamic',capability:measure,from:'mask',exports:['/wordCount']}
+  ];
+  const save=blocks=>encode(blocks,'Maskele ve ölç','1.0.0','demo/privacy');
+  const restored=decode(save(nodes),[],[mask,measure]);
+  assert.deepEqual(save(restored).steps[1].input.text,{source:'step',step:'mask',pointer:'/maskedText'});
+});

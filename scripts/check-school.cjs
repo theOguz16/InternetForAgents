@@ -18,7 +18,7 @@ workflow.steps.push({
 async function main() {
   const { IfaClient } = await import('../packages/sdk/index.js');
   const registry = 'http://127.0.0.1:4001';
-  const allowed = new Set([4108,4103,4102,4113].map(port=>'http://127.0.0.1:'+port));
+  const allowed = new Set([4108,4103,4102,4113,4114].map(port=>'http://127.0.0.1:'+port));
   const health = await fetch('http://127.0.0.1:4002/health');
   assert.equal((await health.json()).service,'personal');
   const wsdl = await fetch(registry+'/v1/soap?wsdl');
@@ -83,6 +83,26 @@ async function main() {
     assert.ok(result.readability.sentenceCount>0);
     console.log('✓ Wikipedia, özet, anahtar kelimeler ve okuma süresi doğrulandı');
     console.log(result);
+
+    const step = (id, capability, source, outputs) => ({
+      id, capability:{id:capability,version:'1.0.0'}, requires:{sideEffects:'none'},
+      input:{text:source}, outputs, exports:outputs, required:true,
+      budget:{timeoutMs:10000,maxOutputBytes:16384}
+    });
+    const privacy = await post('workflows',{
+      workflowVersion:'ifa-workflow.v1', id:'demo/privacy', version:'1.0.0', title:'Maskele ve ölç',
+      steps:[
+        step('mask','text/privacy-mask',{source:'input',pointer:'/text'},['/maskedText','/emailCount','/phoneCount']),
+        step('measure','text/readability',{source:'step',step:'mask',pointer:'/maskedText'},['/wordCount'])
+      ]
+    });
+    const versions='workflows/'+privacy.id+'/versions';
+    await post(versions,{revision:privacy.revision});
+    await post(versions+'/1.0.0/services',{slug:'privacy'});
+    const masked=await client.run('privacy','Bana ornek@example.com veya 0500 000 00 00 ile ulaş.');
+    assert.deepEqual(masked.mask,{maskedText:'Bana [MAIL] veya [TEL] ile ulaş.',emailCount:1,phoneCount:1});
+    assert.equal(masked.measure.wordCount,6);
+    console.log('✓ Privacy → Readability · maskeli metin doğrulandı');
   } finally {
     server.close();
     store.close();

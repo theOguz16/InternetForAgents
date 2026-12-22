@@ -16,7 +16,9 @@ Metindeki e-posta, telefon, TR IBAN ve TC kimlik numaralarını `[MAIL]`, `[TEL]
 node agents/privacy/server.mjs
 ```
 
-Varsayılan port `4114` (`PORT` ortam değişkeni ile değiştirilebilir). Agent `npm run demo:school` içinde henüz başlatılmaz.
+Varsayılan port `4114` (`PORT` ortam değişkeni ile değiştirilebilir). `npm run demo:school` agentı başlatır ve Registry’ye kaydeder.
+
+Akışlar → Yeni akış üzerinden **Kişisel Veri Maskeleme** ekle. Ardından **Okunabilirlik ve Okuma Süresi** ekleyip girdi kaynağı olarak maskeleme adımını seç. Editör ikinci adıma yalnızca `/maskedText` gönderir. Girişe doğrudan bağlanan paralel adımlar özgün metni alır. Görev ayrıntılarında özgün girdi görülebilir. Demo için kurmaca veri kullan.
 
 ## Test
 
