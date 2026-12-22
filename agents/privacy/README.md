@@ -1,0 +1,25 @@
+# Kişisel Veri Maskeleme Agent
+
+Metindeki e-posta, telefon, TR IBAN ve TC kimlik numaralarını `[MAIL]`, `[TEL]`, `[IBAN]`, `[TCKN]` etiketleriyle değiştiren bağımsız A2A uzmanı (`text/privacy-mask`). Akışta metin başka bir agenta gitmeden önce kullanılabilir. Ağ çağrısı yapmaz, model kullanmaz, metni diske yazmaz.
+
+## Sınırlar
+
+- İsim, adres ve yurt dışı telefon/IBAN biçimlerini tanımaz; tam anonimleştirme değildir.
+- TC kimlik numarası sağlamayla ayrılır. Sağlaması geçen başka bir 11 haneli sayı da maskelenir.
+- 05xx ile başlayan veya alan kodu yazılmış numaralar telefon sayılır; benzer biçimdeki başka numaralar da maskelenebilir.
+
+## Tek başına çalıştırma
+
+Önce kök dizinde `npm run build:services` çalıştırın, ardından:
+
+```sh
+node agents/privacy/server.mjs
+```
+
+Varsayılan port `4114` (`PORT` ortam değişkeni ile değiştirilebilir). Agent `npm run demo:school` içinde henüz başlatılmaz.
+
+## Test
+
+```sh
+node --test agents/privacy/privacy.test.mjs
+```
