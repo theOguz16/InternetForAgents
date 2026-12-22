@@ -33,7 +33,11 @@ export type Skill = keyof typeof tools;
 export type Block = {id:string; skill:Skill; llmPolicy?:'auto'|'never'|'always'; capability?:Capability; bindings?:number[]; aliases?:Record<string,string>; required?:boolean; composite?:Composite; from:string; agentId?:string; exports?:string[]; x:number; y:number};
 export const skills = Object.keys(tools).filter(s=>s!=='composite'&&s!=='dynamic') as Skill[];
 export function textPort(node:Block){
-  if(node.capability) return node.capability.outputSchema.properties.text?.type==='string'?'/text':undefined;
+  if(node.capability){
+    const fields=node.capability.outputSchema.properties;
+    if(node.capability.id==='text/privacy-mask' && fields.maskedText?.type==='string') return '/maskedText';
+    return fields.text?.type==='string'?'/text':undefined;
+  }
   if(node.composite) return node.composite.outputs.find(p=>p==='/summary'||p==='/text');
   return ['translate','summary','wikipedia','weather'].includes(node.skill)?'/'+tools[node.skill][2]:undefined;
 }

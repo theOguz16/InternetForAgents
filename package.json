@@ -21,7 +21,7 @@
     "start:gateway": "node dist/apps/model-gateway/server.js",
     "start:service": "node dist/apps/start.js",
     "export:contracts": "npm run build:services && node scripts/export-contracts.cjs",
-    "test:services": "npm run build:services && node --test tests/*.test.cjs agents/discount/discount.test.mjs agents/readability/readability.test.mjs",
+    "test:services": "npm run build:services && node --test tests/*.test.cjs agents/discount/discount.test.mjs agents/readability/readability.test.mjs agents/privacy/privacy.test.mjs",
     "dev:web": "vite --config apps/web/vite.config.mjs",
     "build:web": "tsc -p apps/web/tsconfig.json && vite build --config apps/web/vite.config.mjs",
     "build": "npm run build:services && npm run build:web",

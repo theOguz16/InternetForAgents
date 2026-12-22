@@ -4,7 +4,7 @@ const token = require('node:crypto').randomBytes(32).toString('hex');
 const grantKey = require('node:crypto').randomBytes(32).toString('hex');
 const extraToken = require('node:crypto').randomBytes(32).toString('hex');
 const registryToken = require('node:crypto').randomBytes(32).toString('hex');
-const ports = { gateway: 4300, registry: 4001, personal: 4002, language: 4101, keywords: 4102, summary: 4103, statistics: 4104, translate: 4105, languageModel: 4106, extra: 4107, wikipedia: 4108, weather: 4109, math: 4110, hybrid: 4111, readability: 4113 };
+const ports = { gateway: 4300, registry: 4001, personal: 4002, language: 4101, keywords: 4102, summary: 4103, statistics: 4104, translate: 4105, languageModel: 4106, extra: 4107, wikipedia: 4108, weather: 4109, math: 4110, hybrid: 4111, readability: 4113, privacy: 4114 };
 if (process.argv.includes('--discount')) ports.discount = 4112;
 const children = [];
 let stopping = false;
@@ -28,6 +28,7 @@ async function start() {
       gateway: 'dist/apps/model-gateway/server.js',
       discount: 'agents/discount/server.mjs',
       readability: 'agents/readability/server.mjs',
+      privacy: 'agents/privacy/server.mjs',
       weather: 'agents/weather/server.mjs',
       math: 'agents/math/server.mjs',
       hybrid: 'agents/hybrid/server.mjs',
@@ -36,7 +37,7 @@ async function start() {
       stdio: 'inherit',
       env: { ...process.env,
         IFA_GRANT_KEY:['personal','gateway'].includes(name)?grantKey:undefined,
-        ...(['personal','registry'].includes(name) && {ALLOWED_AGENT_ORIGINS:process.env.ALLOWED_AGENT_ORIGINS??Object.values(ports).filter(p=>p>=4101&&p<=4113).map(p=>'http://127.0.0.1:'+p).join(',')}),
+        ...(['personal','registry'].includes(name) && {ALLOWED_AGENT_ORIGINS:process.env.ALLOWED_AGENT_ORIGINS??Object.values(ports).filter(p=>p>=4101&&p<=4114).map(p=>'http://127.0.0.1:'+p).join(',')}),
         ...(['personal','extra'].includes(name) && {EXTRA_AGENT_TOKEN:extraToken}),
         ...(['personal','registry'].includes(name) && {REGISTRY_TOKEN:registryToken}),
         ...(['summary','translate','languageModel','gateway'].includes(name) && { MODEL_GATEWAY_TOKEN: token }),
