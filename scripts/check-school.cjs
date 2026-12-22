@@ -5,12 +5,20 @@ const assert = require('node:assert/strict');
 const { PersonalStore } = require('../dist/apps/personal-agent/store.js');
 const { mountAuth } = require('../dist/apps/personal-agent/auth.js');
 const { personalRouter } = require('../dist/apps/personal-agent/router.js');
-const workflow = require('../examples/workflows/wikipedia.json');
+const workflow = structuredClone(require('../examples/workflows/wikipedia.json'));
+// Extend only the temporary rehearsal. Existing published workflows stay unchanged.
+const fields = ['/wordCount','/sentenceCount','/avgWordsPerSentence','/readingTimeSeconds','/level'];
+workflow.steps.push({
+  id:'readability', capability:{id:'text/readability',version:'1.0.0'},
+  requires:{sideEffects:'none'}, required:true,
+  input:{text:{source:'step',step:'wikipedia',pointer:'/text'}},
+  outputs:fields, exports:fields, budget:{timeoutMs:10000,maxOutputBytes:16384}
+});
 
 async function main() {
   const { IfaClient } = await import('../packages/sdk/index.js');
   const registry = 'http://127.0.0.1:4001';
-  const allowed = new Set([4108,4103,4102].map(port=>'http://127.0.0.1:'+port));
+  const allowed = new Set([4108,4103,4102,4113].map(port=>'http://127.0.0.1:'+port));
   const health = await fetch('http://127.0.0.1:4002/health');
   assert.equal((await health.json()).service,'personal');
   const wsdl = await fetch(registry+'/v1/soap?wsdl');
@@ -58,7 +66,7 @@ async function main() {
       model:child.output?.output?.model??'-'
     }));
     console.table(steps);
-    for(const [id,mode] of Object.entries({wikipedia:'external',summary:'model',keywords:'deterministic'})){
+    for(const [id,mode] of Object.entries({wikipedia:'external',summary:'model',keywords:'deterministic',readability:'deterministic'})){
       const step=steps.find(row=>row.adim===id);
       assert.equal(step?.durum,'completed',id);
       assert.equal(step.mod,mode,id);
@@ -68,7 +76,12 @@ async function main() {
     assert.match(result.wikipedia.source,/^https:\/\/tr\.wikipedia\.org\//);
     assert.ok(result.summary?.summary?.trim());
     assert.ok(Array.isArray(result.keywords?.keywords) && result.keywords.keywords.length);
-    console.log('✓ Wikipedia, özet ve anahtar kelimeler alındı');
+    const article = job.children.find(c=>c.stepId==='wikipedia').output.output.text;
+    const words = article.match(/[\p{L}\p{N}]+/gu).length;
+    assert.equal(result.readability.wordCount,words);
+    assert.equal(result.readability.readingTimeSeconds,Math.ceil(words*60/200));
+    assert.ok(result.readability.sentenceCount>0);
+    console.log('✓ Wikipedia, özet, anahtar kelimeler ve okuma süresi doğrulandı');
     console.log(result);
   } finally {
     server.close();

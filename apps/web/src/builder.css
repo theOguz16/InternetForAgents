@@ -156,3 +156,7 @@
   .studio aside:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio aside h4{overflow-wrap:anywhere}
 }
+
+/* SDK uzmanlarının uzun başlıkları dar panellerde de okunabilsin. */
+.studio aside:first-child button:has(span){max-width:100%;height:auto;min-height:38px;padding-block:6px}
+.studio aside:first-child button span,.studio aside:last-child h4{white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0}
