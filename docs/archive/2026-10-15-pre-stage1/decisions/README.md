@@ -1,6 +1,6 @@
 # Güncel mimari kararlar
 
-Tarih: 2026-10-12. Durum: Yeni revizyon için kararlaştırıldı; uygulama yetkisi değildir. ADR-013–022 önceki tasarımın yerini alır. Önceki kayıtlar [arşivde](../archive/2026-10-10/decisions/README.md).
+Tarih: 2026-10-12. Durum: Yeni revizyon için kararlaştırıldı; uygulama yetkisi değildir. ADR-013–022 önceki tasarımın yerini alır. Önceki kayıtlar [arşivde](../../2026-10-10/decisions/README.md).
 
 | ADR | Karar | Yerine geçtiği eski ADR |
 | --- | --- | --- |

@@ -33,7 +33,7 @@ Revizyon: 2026-10-12. Durum: Tasarım tamamlandı; 13 Ekim tarihinde [N01 protok
 
 ## Eski tasarım
 
-[10 Ekim belgeleri](archive/2026-10-10/NOTICE.md) tarihsel arşivdir. Eski ADR ve görev kimlikleri yeni işlerin talimatı değildir. Merkezi çağrı motoru ve PostgreSQL temelli tek çekirdek tasarımı yürürlükten kalkmıştır. Yeni uygulama görevleri N01 ile başlar; yeni kararlar ADR-013 ile devam eder.
+[10 Ekim belgeleri](../2026-10-10/NOTICE.md) tarihsel arşivdir. Eski ADR ve görev kimlikleri yeni işlerin talimatı değildir. Merkezi çağrı motoru ve PostgreSQL temelli tek çekirdek tasarımı yürürlükten kalkmıştır. Yeni uygulama görevleri N01 ile başlar; yeni kararlar ADR-013 ile devam eder.
 
 Karar değişikliklerinde ADR, ilgili arayüz belgesi ve kabul senaryosu birlikte güncellenir. Kaynaklar protokol için referanstır; proje limitleri ve beceri profilleri kendi tasarım kararlarımızdır.
 

@@ -4,13 +4,13 @@ Durum: A2A/SSE uyum spike'ı tamamlandı. N02 ürün iskeletine geçilebilir. Bu
 
 ## Ortam ve sabitleme
 
-Node 24.21.0 (projeye yerel runtime), @a2a-js/sdk 1.3.0, Express 5.3.0, TypeScript 7.0.2. Exact bağımlılıklar ve lockfile [spike klasöründe](../../spikes/n01-a2a/README.md). Global ortam Node 22.14.0 olarak kaldı.
+Node 24.21.0 (projeye yerel runtime), @a2a-js/sdk 1.3.0, Express 5.3.0, TypeScript 7.0.2. Exact bağımlılıklar ve lockfile [spike klasöründe](../../../../spikes/n01-a2a/README.md). Global ortam Node 22.14.0 olarak kaldı.
 
 ## Kanıtlananlar
 
 Kesintisiz SSE akışı, gerçek HTTP abort sonrası aynı göreve abonelik, snapshot ve artifact teslimi, tek executor çalışması, terminal abonelik reddi ve tek sorguyla sonuç alma, gerçek JSON-RPC hata yanıtı, wire enum/part biçimi. SQLite dosyası yeniden açıldığında tamamlanmış task ve artifact korundu.
 
-[N01 kanıt dosyası](../../spikes/n01-a2a/evidence.json) ve [tekrarlama adımları](../../spikes/n01-a2a/README.md).
+[N01 kanıt dosyası](../../../../spikes/n01-a2a/evidence.json) ve [tekrarlama adımları](../../../../spikes/n01-a2a/README.md).
 
 ## Mimariye etkisi
 
